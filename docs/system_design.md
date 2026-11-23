@@ -2,16 +2,15 @@
 
 ## 1. Architecture Overview
 
-KalsadaAlert is a single monolithic **ASP.NET Core Web App (MVC)** using **EF Core** and **ASP.NET Core Identity**. All business rules live in C# Services; Controllers stay thin; Views use Razor + Bootstrap 5 + Leaflet.js.
+KalsadaAlert is a 100% cost-free, monolithic **ASP.NET Core Web App (MVC)** using **EF Core** and **ASP.NET Core Identity**. All business rules live in C# Services; Controllers stay thin; Views use Razor + Bootstrap 5 + Leaflet.js.
 
 ```mermaid
 flowchart LR
     Browser["Browser (Razor + Bootstrap 5 + Leaflet.js)"] --> Controllers["MVC Controllers (Home, Hazards, Alerts, Admin)"]
     Controllers --> Identity["ASP.NET Core Identity (Auth & Roles)"]
-    Controllers --> Services["Business Services (HazardService, AlertService, GeoHelper, FileUploadService)"]
+    Controllers --> Services["Business Services (HazardService, NotificationService, GeoHelper, FileUploadService)"]
     Services --> Db["EF Core ApplicationDbContext (SQL Server LocalDB / SQLite)"]
     Services --> Uploads["wwwroot/uploads (Hazard Photos)"]
-    Services --> Email["Optional SMTP Email + Simulated SMS Log"]
 ```
 
 ---
@@ -23,8 +22,8 @@ KalsadaAlert/
 ├── Controllers/
 │   ├── HomeController.cs        # Public Map, Hazard List, Filters, JSON pins endpoint
 │   ├── HazardsController.cs     # Create (+20m check), Details (+Confirm), MyReports, Edit/Withdraw
-│   ├── AlertsController.cs      # Manage up to 3 Alert Pins, In-App Alerts Inbox
-│   └── AdminController.cs       # [Authorize(Roles = "Admin")] Dashboard, Verify, Reject, Forward, Repaired, AlertLog
+│   ├── AlertsController.cs      # Manage up to 3 Alert Pins, In-App Notifications Inbox, Mark Read
+│   └── AdminController.cs       # [Authorize(Roles = "Admin")] Dashboard, Verify, Reject, Forward, Repaired, NotificationLog
 ├── Data/
 │   ├── ApplicationDbContext.cs  # IdentityDbContext<ApplicationUser> + 5 DbSets + Fluent API constraints
 │   └── DbSeeder.cs              # Seeds Roles (Citizen, Admin), demo accounts, sample hazards
@@ -33,12 +32,12 @@ KalsadaAlert/
 │   ├── Hazard.cs
 │   ├── Confirmation.cs
 │   ├── AlertSubscription.cs
-│   ├── AlertLog.cs
+│   ├── AlertNotification.cs     # In-App Notification record
 │   ├── StatusHistory.cs
-│   └── Enums.cs                 # HazardType, HazardSeverity, HazardStatus, AlertChannel
+│   └── Enums.cs                 # HazardType, HazardSeverity, HazardStatus
 ├── ViewModels/
 │   ├── HazardCreateViewModel.cs
-│   ├── HazardMapPinDto.cs       # Public-safe DTO (no reporter email/phone)
+│   ├── HazardMapPinDto.cs       # Public-safe DTO (no reporter email/personal data)
 │   ├── HazardDetailsViewModel.cs
 │   ├── AdminDashboardViewModel.cs
 │   └── AlertSubscriptionViewModel.cs
@@ -46,13 +45,13 @@ KalsadaAlert/
 │   ├── GeoHelper.cs             # Haversine distance in meters
 │   ├── FileUploadService.cs     # Extension/size validation + GUID save to wwwroot/uploads
 │   ├── HazardService.cs         # Duplicate check, confirm, auto-verify, status transitions + history
-│   └── AlertService.cs          # Radius match, In-App + optional Email + Simulated SMS log
+│   └── NotificationService.cs   # Radius match & In-App Notification creation
 ├── Views/
 │   ├── Home/                    # Index (Map), List
 │   ├── Hazards/                 # Create, Details, MyReports, Edit
-│   ├── Alerts/                  # Index (Pins + Inbox)
-│   ├── Admin/                   # Dashboard, AlertLogs
-│   └── Shared/                  # _Layout.cshtml (role-aware navbar)
+│   ├── Alerts/                  # Index (Pins + In-App Notifications Inbox)
+│   ├── Admin/                   # Dashboard, NotificationLogs
+│   └── Shared/                  # _Layout.cshtml (role-aware navbar + unread alert badge)
 └── wwwroot/
     ├── uploads/                 # Stored hazard photos (gitignored)
     └── js/                      # map.js (Leaflet rendering & pin picker)
@@ -73,7 +72,7 @@ KalsadaAlert/
   3. If `Status == Reported` and `ConfirmationCount >= 3`:
      - Set `Status = Verified`, `VerifiedAt = DateTime.UtcNow`, `DueAt = VerifiedAt.AddDays(targetDays)`.
      - Append `StatusHistory` (`ChangedById = null`, Note: `"Auto-verified by 3 community confirmations"`).
-     - If `Severity == Critical`, call `AlertService.DispatchCriticalAlertsAsync(hazard)`.
+     - If `Severity == Critical`, call `NotificationService.DispatchCriticalNotificationsAsync(hazard)`.
 
 ### C. Repair Countdown (No Extra Table)
 - Fixed target days in `HazardService`:
@@ -82,17 +81,15 @@ KalsadaAlert/
   - `DaysRemaining = (DueAt - DateTime.UtcNow).Days`
   - `IsOverdue = Status is (Verified or Forwarded) && DateTime.UtcNow > DueAt`
 
-### D. Alert Dispatch (Zero-Cost MVP)
+### D. In-App Notification Dispatch (100% Cost-Free)
 - Triggered only when a `Critical` hazard transitions to `Verified`.
-- `AlertService` loads active `AlertSubscriptions`, filters via `GeoHelper.DistanceMeters <= sub.RadiusMeters`, and for each unique user:
-  1. Logs an `InApp` entry in `AlertLogs` (appears in user's Alerts inbox).
-  2. Logs a `SimulatedSMS` entry in `AlertLogs` with a 160-char SMS preview (demonstrates SMS readiness on Admin Alert Log).
-  3. *(Optional)* Sends an email via SMTP if configured in `appsettings` / User Secrets, logging `Sent` or `Failed` without crashing the flow.
+- `NotificationService` loads active `AlertSubscriptions`, filters via `GeoHelper.DistanceMeters <= sub.RadiusMeters`, and for each unique user inserts one `AlertNotification` row (`IsRead = false`).
+- The navbar shows an unread count badge for logged-in Citizens, and clicking **My Alerts** displays the notification cards with direct links to the Hazard Details page.
 
 ---
 
 ## 4. Security & Privacy Checklist
-- **Public Privacy:** Never return `ApplicationUser.Email` or `PhoneNumber` in `HazardMapPinDto` or public Views; always render `"Reported by a resident"`.
+- **Public Privacy:** Never return `ApplicationUser.Email` in `HazardMapPinDto` or public Views; always render `"Reported by a resident"`.
 - **Authorization:** `[Authorize]` on `Hazards/Create`, `Confirm`, `MyReports`, `Alerts`; `[Authorize(Roles = "Admin")]` on `AdminController`.
-- **Ownership:** Verify `hazard.ReporterId == currentUserId` before `Edit`/`Withdraw`, and `sub.UserId == currentUserId` before deleting an alert pin.
+- **Ownership:** Verify `hazard.ReporterId == currentUserId` before `Edit`/`Withdraw`, and `sub.UserId == currentUserId` before deleting an alert pin or marking a notification read.
 - **Forms & Uploads:** `[ValidateAntiForgeryToken]` on all POST actions; allowlist `.jpg/.jpeg/.png/.webp`, max `5 MB`, save with `Guid.NewGuid()` filename.

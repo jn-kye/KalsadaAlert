@@ -9,16 +9,15 @@ erDiagram
     ApplicationUser ||--o{ Hazard : reports
     ApplicationUser ||--o{ Confirmation : confirms
     ApplicationUser ||--o{ AlertSubscription : subscribes
-    ApplicationUser ||--o{ AlertLog : receives
+    ApplicationUser ||--o{ AlertNotification : receives
     ApplicationUser ||--o{ StatusHistory : records
     Hazard ||--o{ Confirmation : has
     Hazard ||--o{ StatusHistory : tracks
-    Hazard ||--o{ AlertLog : triggers
+    Hazard ||--o{ AlertNotification : triggers
 
     ApplicationUser {
         string Id PK
         string Email
-        string PhoneNumber
         string DisplayName
         datetime ConsentAt
         datetime CreatedAt
@@ -59,15 +58,13 @@ erDiagram
         bool IsActive
         datetime CreatedAt
     }
-    AlertLog {
+    AlertNotification {
         int Id PK
         int HazardId FK
         string UserId FK
-        int Channel
         string Message
         bool IsRead
-        string DeliveryStatus
-        datetime SentAt
+        datetime CreatedAt
     }
     StatusHistory {
         int Id PK
@@ -98,7 +95,7 @@ public enum HazardSeverity
     Low = 1,      // Target: 30 days
     Medium = 2,   // Target: 14 days
     High = 3,     // Target: 7 days
-    Critical = 4  // Target: 3 days (triggers alerts)
+    Critical = 4  // Target: 3 days (triggers In-App Notifications)
 }
 
 public enum HazardStatus
@@ -108,13 +105,6 @@ public enum HazardStatus
     Forwarded = 3,
     Repaired = 4,
     Rejected = 5
-}
-
-public enum AlertChannel
-{
-    InApp = 1,
-    Email = 2,
-    SimulatedSMS = 3
 }
 ```
 
@@ -133,9 +123,9 @@ No extra table needed for MVP — use a static list in code:
 | Table | Rule | EF Core Fluent API |
 | :--- | :--- | :--- |
 | `Confirmation` | Unique `(HazardId, UserId)` | `HasIndex(c => new { c.HazardId, c.UserId }).IsUnique()` |
-| `AlertLog` | Unique `(HazardId, UserId, Channel)` | `HasIndex(a => new { a.HazardId, a.UserId, a.Channel }).IsUnique()` |
+| `AlertNotification` | Unique `(HazardId, UserId)` | `HasIndex(n => new { n.HazardId, n.UserId }).IsUnique()` |
 | `Hazard` | Filter/dashboard index | `HasIndex(h => new { h.Status, h.Severity, h.HazardType, h.CreatedAt })` |
-| `Hazard`, `StatusHistory`, `AlertLog` | Preserve history | `OnDelete(DeleteBehavior.Restrict)` on user/hazard FKs |
+| `Hazard`, `StatusHistory`, `AlertNotification` | Preserve history | `OnDelete(DeleteBehavior.Restrict)` on user/hazard FKs |
 
 ---
 
