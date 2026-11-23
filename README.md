@@ -4,8 +4,7 @@
 
 ## Documentation
 - 🎯 **Features / PRD:** [`docs/features.md`](docs/features.md)
-- 📄 **Functional Specification Document (Word):** [`docs/KalsadaAlert-FSD-v2.docx`](docs/KalsadaAlert-FSD-v2.docx)
-- 💡 **FSD Source (Markdown):** [`docs/idea/KalsadaAlert-FSD-v2.md`](docs/idea/KalsadaAlert-FSD-v2.md)
+- 📄 **Functional Specification Document (PDF):** [`docs/idea/KalsadaAlert-FSD.pdf`](docs/idea/KalsadaAlert-FSD.pdf)
 - 🏗️ **System Design & MVC Architecture:** [`docs/system_design.md`](docs/system_design.md)
 - 🗄️ **Data Model & EF Core Schema:** [`docs/data_model.md`](docs/data_model.md)
 - 📋 **Sprint Plan & Team Workflow:** [`docs/sprints.md`](docs/sprints.md)
