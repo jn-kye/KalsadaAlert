@@ -2,7 +2,11 @@
 
 **KalsadaAlert** is a crowdsourced road hazard mapping and alert web application built with **ASP.NET Core MVC**, **Entity Framework Core**, **ASP.NET Core Identity**, and **Leaflet.js**.
 
-> 📄 **Functional Specification Document (Scoped v2.0):** [`docs/KalsadaAlert-FSD-v2.md`](docs/KalsadaAlert-FSD-v2.md)
+## Documentation
+- 📄 **Functional Specification Document (v2.0):** [`docs/KalsadaAlert-FSD-v2.docx`](docs/KalsadaAlert-FSD-v2.docx)
+- 🏗️ **System Design & MVC Architecture:** [`docs/system_design.md`](docs/system_design.md)
+- 🗄️ **Data Model & EF Core Schema:** [`docs/data_model.md`](docs/data_model.md)
+- 📋 **Sprint Plan & Team Workflow:** [`docs/sprints.md`](docs/sprints.md)
 
 ## Core Features (MVP Scope)
 - **Public Danger Map & List:** Interactive Leaflet.js map and filterable list of verified road hazards (Open Manhole, Deep Pothole, Collapsed Pavement, Broken Sidewalk).
