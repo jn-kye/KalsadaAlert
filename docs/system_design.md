@@ -1,95 +1,71 @@
-# KalsadaAlert — System Design (ASP.NET Core MVC)
+# System Design
 
-## 1. Architecture Overview
+Monolithic ASP.NET Core Web App (MVC) with EF Core and ASP.NET Core Identity. Business rules live in Services; Controllers stay thin; Views use Razor, Bootstrap 5, and Leaflet.js.
 
-KalsadaAlert is a 100% cost-free, monolithic **ASP.NET Core Web App (MVC)** using **EF Core** and **ASP.NET Core Identity**. All business rules live in C# Services; Controllers stay thin; Views use Razor + Bootstrap 5 + Leaflet.js.
-
-```mermaid
-flowchart LR
-    Browser["Browser (Razor + Bootstrap 5 + Leaflet.js)"] --> Controllers["MVC Controllers (Home, Hazards, Alerts, Admin)"]
-    Controllers --> Identity["ASP.NET Core Identity (Auth & Roles)"]
-    Controllers --> Services["Business Services (HazardService, NotificationService, GeoHelper, FileUploadService)"]
-    Services --> Db["EF Core ApplicationDbContext (SQL Server LocalDB / SQLite)"]
-    Services --> Uploads["wwwroot/uploads (Hazard Photos)"]
-```
-
----
-
-## 2. Recommended Project Structure
+## Project Structure
 
 ```text
 KalsadaAlert/
 ├── Controllers/
-│   ├── HomeController.cs        # Public Map, Hazard List, Filters, JSON pins endpoint
-│   ├── HazardsController.cs     # Create (+20m check), Details (+Confirm), MyReports, Edit/Withdraw
-│   ├── AlertsController.cs      # Manage up to 3 Alert Pins, In-App Notifications Inbox, Mark Read
-│   └── AdminController.cs       # [Authorize(Roles = "Admin")] Dashboard, Verify, Reject, Forward, Repaired, NotificationLog
+│   ├── HomeController.cs            # Public map, hazard list, filters, /Home/MapPins JSON
+│   ├── HazardsController.cs         # Create (+20m check), Details, Confirm, MyReports, Edit
+│   ├── AlertsController.cs          # Alert pins (max 3), in-app inbox, mark-as-read
+│   └── AdminController.cs           # [Authorize(Roles="Admin")] dashboard, actions, logs
 ├── Data/
-│   ├── ApplicationDbContext.cs  # IdentityDbContext<ApplicationUser> + 5 DbSets + Fluent API constraints
-│   └── DbSeeder.cs              # Seeds Roles (Citizen, Admin), demo accounts, sample hazards
+│   ├── ApplicationDbContext.cs      # IdentityDbContext + 5 DbSets + unique indexes
+│   └── DbSeeder.cs                  # Roles, demo accounts, PUP-Manila sample hazards
 ├── Models/
-│   ├── ApplicationUser.cs
-│   ├── Hazard.cs
-│   ├── Confirmation.cs
-│   ├── AlertSubscription.cs
-│   ├── AlertNotification.cs     # In-App Notification record
-│   ├── StatusHistory.cs
-│   └── Enums.cs                 # HazardType, HazardSeverity, HazardStatus
+│   ├── ApplicationUser.cs           # IdentityUser + DisplayName, ConsentAt
+│   ├── Hazard.cs                    # Core hazard entity
+│   ├── Confirmation.cs              # "I see this too" join record
+│   ├── AlertSubscription.cs         # User alert pin and radius (100m-1000m)
+│   ├── AlertNotification.cs         # In-app notification record
+│   ├── StatusHistory.cs             # Append-only status audit trail
+│   └── Enums.cs                     # HazardType, HazardSeverity, HazardStatus
 ├── ViewModels/
-│   ├── HazardCreateViewModel.cs
-│   ├── HazardMapPinDto.cs       # Public-safe DTO (no reporter email/personal data)
-│   ├── HazardDetailsViewModel.cs
-│   ├── AdminDashboardViewModel.cs
-│   └── AlertSubscriptionViewModel.cs
+│   ├── HazardCreateViewModel.cs     # Report form input + validation
+│   ├── HazardMapPinDto.cs           # Public-safe JSON payload (no reporter email)
+│   ├── HazardDetailsViewModel.cs    # Details, countdown, timeline, confirm state
+│   ├── AdminDashboardViewModel.cs   # KPIs and prioritized hazard list
+│   └── AlertSubscriptionViewModel.cs# Pin input and inbox view model
 ├── Services/
-│   ├── GeoHelper.cs             # Haversine distance in meters
-│   ├── FileUploadService.cs     # Extension/size validation + GUID save to wwwroot/uploads
-│   ├── HazardService.cs         # Duplicate check, confirm, auto-verify, status transitions + history
-│   └── NotificationService.cs   # Radius match & In-App Notification creation
+│   ├── GeoHelper.cs                 # Haversine distance in meters
+│   ├── FileUploadService.cs         # Extension/size checks + GUID save to wwwroot/uploads
+│   ├── HazardService.cs             # 20m check, confirm, auto-verify, status transitions
+│   └── NotificationService.cs       # Radius match and in-app notification creation
 ├── Views/
-│   ├── Home/                    # Index (Map), List
-│   ├── Hazards/                 # Create, Details, MyReports, Edit
-│   ├── Alerts/                  # Index (Pins + In-App Notifications Inbox)
-│   ├── Admin/                   # Dashboard, NotificationLogs
-│   └── Shared/                  # _Layout.cshtml (role-aware navbar + unread alert badge)
+│   ├── Home/                        # Index (Map), List
+│   ├── Hazards/                     # Create, Details, MyReports, Edit
+│   ├── Alerts/                      # Index (Pins + Inbox)
+│   ├── Admin/                       # Dashboard, Notifications
+│   └── Shared/                      # _Layout.cshtml (role-aware navbar + unread badge)
 └── wwwroot/
-    ├── uploads/                 # Stored hazard photos (gitignored)
-    └── js/                      # map.js (Leaflet rendering & pin picker)
+    ├── uploads/                     # Saved hazard photos (gitignored)
+    └── js/                          # map.js (Leaflet map rendering and pin picker)
 ```
 
----
+## Core Flows
 
-## 3. Core Flows & Service Logic
+### Duplicate Warning (~20 m)
+- `HazardService.FindNearbyOpenHazardAsync(type, lat, lng)` checks open hazards (`Reported`, `Verified`, `Forwarded`) of the same `HazardType` via `GeoHelper.DistanceMeters`.
+- If a match is within `20 m` and the user has not confirmed override, return the form with a warning banner linking to `/Hazards/Details/{id}`.
 
-### A. Duplicate Prevention (~20 m Check)
-- Before saving in `HazardsController.Create` (POST), `HazardService.FindNearbyOpenHazardAsync(type, lat, lng)` queries open hazards (`Reported`, `Verified`, `Forwarded`) of the same `HazardType` and computes distance using `GeoHelper.DistanceMeters(lat1, lon1, lat2, lon2)`.
-- If one is within `20 m` and the user hasn't clicked "Submit Anyway", return the view with a warning banner showing the existing hazard's photo and a link to `/Hazards/Details/{id}` to tap **"I see this too"**.
+### Confirmation & Auto-Verification
+- `HazardService.ConfirmAsync(hazardId, userId)` blocks self-confirmation and duplicate confirmation.
+- Inserts `Confirmation` and increments `Hazard.ConfirmationCount`.
+- At `ConfirmationCount >= 3` on a `Reported` hazard: sets `Status = Verified`, `VerifiedAt = UtcNow`, `DueAt = VerifiedAt.AddDays(targetDays)`, appends `StatusHistory` (`ChangedById = null`), and calls `NotificationService` if `Severity == Critical`.
 
-### B. Community Confirmation & Auto-Verification
-- `HazardService.ConfirmAsync(hazardId, userId)`:
-  1. Reject if user is the reporter or already in `Confirmations`.
-  2. Insert `Confirmation` and increment `Hazard.ConfirmationCount`.
-  3. If `Status == Reported` and `ConfirmationCount >= 3`:
-     - Set `Status = Verified`, `VerifiedAt = DateTime.UtcNow`, `DueAt = VerifiedAt.AddDays(targetDays)`.
-     - Append `StatusHistory` (`ChangedById = null`, Note: `"Auto-verified by 3 community confirmations"`).
-     - If `Severity == Critical`, call `NotificationService.DispatchCriticalNotificationsAsync(hazard)`.
+### Repair Countdown
+- Fixed target days: `Critical = 3`, `High = 7`, `Medium = 14`, `Low = 30`.
+- `IsOverdue = Status is (Verified or Forwarded) && DateTime.UtcNow > DueAt`.
 
-### C. Repair Countdown (No Extra Table)
-- Fixed target days in `HazardService`:
-  - `Critical` → 3 days | `High` → 7 days | `Medium` → 14 days | `Low` → 30 days
-- Computed in `HazardDetailsViewModel`:
-  - `DaysRemaining = (DueAt - DateTime.UtcNow).Days`
-  - `IsOverdue = Status is (Verified or Forwarded) && DateTime.UtcNow > DueAt`
+### In-App Notifications
+- Triggered only on `Reported -> Verified` when `Severity == Critical`.
+- `NotificationService` filters active `AlertSubscriptions` where `GeoHelper.DistanceMeters <= sub.RadiusMeters` and inserts one `AlertNotification` per unique `(HazardId, UserId)`.
 
-### D. In-App Notification Dispatch (100% Cost-Free)
-- Triggered only when a `Critical` hazard transitions to `Verified`.
-- `NotificationService` loads active `AlertSubscriptions`, filters via `GeoHelper.DistanceMeters <= sub.RadiusMeters`, and for each unique user inserts one `AlertNotification` row (`IsRead = false`).
-- The navbar shows an unread count badge for logged-in Citizens, and clicking **My Alerts** displays the notification cards with direct links to the Hazard Details page.
+## Security & Privacy Rules
 
----
-
-## 4. Security & Privacy Checklist
-- **Public Privacy:** Never return `ApplicationUser.Email` in `HazardMapPinDto` or public Views; always render `"Reported by a resident"`.
-- **Authorization:** `[Authorize]` on `Hazards/Create`, `Confirm`, `MyReports`, `Alerts`; `[Authorize(Roles = "Admin")]` on `AdminController`.
-- **Ownership:** Verify `hazard.ReporterId == currentUserId` before `Edit`/`Withdraw`, and `sub.UserId == currentUserId` before deleting an alert pin or marking a notification read.
-- **Forms & Uploads:** `[ValidateAntiForgeryToken]` on all POST actions; allowlist `.jpg/.jpeg/.png/.webp`, max `5 MB`, save with `Guid.NewGuid()` filename.
+- Public views and `/Home/MapPins` never expose `ApplicationUser.Email`; render `"Reported by a resident"`.
+- `[Authorize]` on Citizen actions; `[Authorize(Roles = "Admin")]` on `AdminController`.
+- Ownership checks (`UserId == currentUserId`) on report edit/withdraw, pin delete, and mark-as-read.
+- `[ValidateAntiForgeryToken]` on all POST actions; allowlisted image extensions (`.jpg`, `.jpeg`, `.png`, `.webp`), `5 MB` max, GUID filenames.

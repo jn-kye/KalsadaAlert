@@ -1,138 +1,51 @@
-# KalsadaAlert — Data Model & EF Core Schema
+# Data Model
 
 5 custom tables + standard ASP.NET Core Identity tables (`AspNetUsers`, `AspNetRoles`, etc.).
 
-## 1. Entity-Relationship Diagram
+## Entities Overview
 
-```mermaid
-erDiagram
-    ApplicationUser ||--o{ Hazard : reports
-    ApplicationUser ||--o{ Confirmation : confirms
-    ApplicationUser ||--o{ AlertSubscription : subscribes
-    ApplicationUser ||--o{ AlertNotification : receives
-    ApplicationUser ||--o{ StatusHistory : records
-    Hazard ||--o{ Confirmation : has
-    Hazard ||--o{ StatusHistory : tracks
-    Hazard ||--o{ AlertNotification : triggers
-
-    ApplicationUser {
-        string Id PK
-        string Email
-        string DisplayName
-        datetime ConsentAt
-        datetime CreatedAt
-    }
-    Hazard {
-        int Id PK
-        int HazardType
-        int Severity
-        double Latitude
-        double Longitude
-        string LocationNote
-        string Description
-        string PhotoPath
-        int Status
-        string ReporterId FK
-        int ConfirmationCount
-        string ResponsibleOffice
-        datetime VerifiedAt
-        datetime DueAt
-        datetime RepairedAt
-        string StaffNote
-        datetime CreatedAt
-        datetime UpdatedAt
-    }
-    Confirmation {
-        int Id PK
-        int HazardId FK
-        string UserId FK
-        datetime CreatedAt
-    }
-    AlertSubscription {
-        int Id PK
-        string UserId FK
-        string Label
-        double Latitude
-        double Longitude
-        int RadiusMeters
-        bool IsActive
-        datetime CreatedAt
-    }
-    AlertNotification {
-        int Id PK
-        int HazardId FK
-        string UserId FK
-        string Message
-        bool IsRead
-        datetime CreatedAt
-    }
-    StatusHistory {
-        int Id PK
-        int HazardId FK
-        int FromStatus
-        int ToStatus
-        string ChangedById FK
-        string Note
-        datetime ChangedAt
-    }
+```text
+ApplicationDbContext/
+├── ApplicationUser                  # IdentityUser + DisplayName, ConsentAt, CreatedAt
+├── Hazard                           # Core road hazard ticket, coordinates, status, countdown dates
+├── Confirmation                     # "I see this too" record — unique (HazardId, UserId)
+├── AlertSubscription                # Saved alert pin and radius (100m-1000m, max 3/user)
+├── AlertNotification                # In-app Critical hazard alert — unique (HazardId, UserId)
+└── StatusHistory                    # Append-only status transition audit log
 ```
 
----
+## Schema
 
-## 2. Enums (`Models/Enums.cs`)
+| Entity | Key Columns |
+| :--- | :--- |
+| `ApplicationUser` | `Id (PK)`, `Email`, `DisplayName?`, `ConsentAt`, `CreatedAt` |
+| `Hazard` | `Id (PK)`, `HazardType`, `Severity`, `Latitude`, `Longitude`, `LocationNote?`, `Description?`, `PhotoPath`, `Status`, `ReporterId (FK)`, `ConfirmationCount`, `ResponsibleOffice?`, `VerifiedAt?`, `DueAt?`, `RepairedAt?`, `StaffNote?`, `CreatedAt`, `UpdatedAt` |
+| `Confirmation` | `Id (PK)`, `HazardId (FK)`, `UserId (FK)`, `CreatedAt` |
+| `AlertSubscription` | `Id (PK)`, `UserId (FK)`, `Label`, `Latitude`, `Longitude`, `RadiusMeters`, `IsActive`, `CreatedAt` |
+| `AlertNotification` | `Id (PK)`, `HazardId (FK)`, `UserId (FK)`, `Message`, `IsRead`, `CreatedAt` |
+| `StatusHistory` | `Id (PK)`, `HazardId (FK)`, `FromStatus`, `ToStatus`, `ChangedById? (FK)`, `Note?`, `ChangedAt` |
+
+## Enums (`Models/Enums.cs`)
 
 ```csharp
-public enum HazardType
-{
-    OpenManhole = 1,
-    DeepPothole = 2,
-    CollapsedPavement = 3,
-    BrokenSidewalk = 4
-}
-
-public enum HazardSeverity
-{
-    Low = 1,      // Target: 30 days
-    Medium = 2,   // Target: 14 days
-    High = 3,     // Target: 7 days
-    Critical = 4  // Target: 3 days (triggers In-App Notifications)
-}
-
-public enum HazardStatus
-{
-    Reported = 1,
-    Verified = 2,
-    Forwarded = 3,
-    Repaired = 4,
-    Rejected = 5
-}
+public enum HazardType     { OpenManhole = 1, DeepPothole = 2, CollapsedPavement = 3, BrokenSidewalk = 4 }
+public enum HazardSeverity { Low = 1, Medium = 2, High = 3, Critical = 4 }
+public enum HazardStatus   { Reported = 1, Verified = 2, Forwarded = 3, Repaired = 4, Rejected = 5 }
 ```
 
----
+Fixed `ResponsibleOffice` options: `Barangay Hall`, `City Engineering Office`, `DPWH`.
 
-## 3. Responsible Office Options (Fixed Dropdown)
-No extra table needed for MVP — use a static list in code:
-- `Barangay Hall`
-- `City Engineering Office`
-- `DPWH`
+## Constraints & Indexes (`OnModelCreating`)
 
----
-
-## 4. Key EF Core Constraints & Indexes (`OnModelCreating`)
-
-| Table | Rule | EF Core Fluent API |
+| Table | Rule | Configuration |
 | :--- | :--- | :--- |
-| `Confirmation` | Unique `(HazardId, UserId)` | `HasIndex(c => new { c.HazardId, c.UserId }).IsUnique()` |
-| `AlertNotification` | Unique `(HazardId, UserId)` | `HasIndex(n => new { n.HazardId, n.UserId }).IsUnique()` |
+| `Confirmation` | 1 confirm per user/hazard | `HasIndex(c => new { c.HazardId, c.UserId }).IsUnique()` |
+| `AlertNotification` | 1 alert per user/hazard | `HasIndex(n => new { n.HazardId, n.UserId }).IsUnique()` |
 | `Hazard` | Filter/dashboard index | `HasIndex(h => new { h.Status, h.Severity, h.HazardType, h.CreatedAt })` |
-| `Hazard`, `StatusHistory`, `AlertNotification` | Preserve history | `OnDelete(DeleteBehavior.Restrict)` on user/hazard FKs |
+| `Hazard`, `StatusHistory`, `AlertNotification` | Preserve audit records | `OnDelete(DeleteBehavior.Restrict)` |
 
----
+## Seed Data (`Data/DbSeeder.cs`)
 
-## 5. Seed Data Plan (`Data/DbSeeder.cs`)
-- **Roles:** `Citizen`, `Admin`
-- **Demo Accounts:**
-  - `admin@kalsadaalert.local` (`Admin`)
-  - `citizen1@kalsadaalert.local`, `citizen2@kalsadaalert.local`, `citizen3@kalsadaalert.local` (`Citizen`)
-- **Sample Hazards (PUP-Manila / Sta. Mesa coordinates ~`14.5979, 121.0108`):**
-  - 6–8 realistic hazards across all 4 types and statuses (`Reported`, `Verified`, `Forwarded`, `Repaired`, plus 1 overdue `Critical` hazard) so the map, filters, and countdown look alive immediately.
+- Roles: `Citizen`, `Admin`
+- Accounts: `admin@kalsadaalert.local`, `citizen1..3@kalsadaalert.local`
+- Sample hazards: 6–8 entries around PUP-Manila (`14.5979, 121.0108`) across all 4 types and statuses, including 1 overdue `Critical` hazard.
