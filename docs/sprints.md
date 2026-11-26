@@ -4,7 +4,7 @@ Incremental 6-sprint build plan for **KalsadaAlert**. Each task includes specifi
 
 ---
 
-## 🛡️ Anti-Conflict Golden Rules for the Team
+## Anti-Conflict Golden Rules for the Team
 
 1. **Single Database Shepherd (Rc Fritz):** Only Rc creates and edits entity classes, `DbContext`, and runs `dotnet ef migrations add`. Teammates pull migrations and run `dotnet ef database update`.
 2. **Contract-First ViewModels:** ViewModels in `ViewModels/` must be committed before frontend and backend begin coding their respective views and controllers.
@@ -31,7 +31,7 @@ Sprints/
 
 ---
 
-## Sprint 1 — Setup, Auth & Database Foundation
+## Sprint 1: Setup, Auth & Database Foundation
 
 **Goal:** Everyone can clone, run the app, register/login with roles (`Citizen`, `Admin`), and view the responsive base layout.
 
@@ -44,7 +44,7 @@ Sprints/
 
 ### Sprint 1 Detailed Task Cards
 
-#### 👤 Task 1.1 — John Kylle (Backend Lead)
+#### Task 1.1: John Kylle (Backend Lead)
 - **Task:** Solution scaffolding and Identity configuration.
 - **Files to touch:** `KalsadaAlert.csproj`, `Program.cs`, `appsettings.json`.
 - **What to do:**
@@ -54,7 +54,7 @@ Sprints/
   4. Push the base clean build to `main` so Rc, Lorenz, and Louis can pull before creating feature branches.
 - **Definition of Done:** `dotnet run` starts the default template without errors.
 
-#### 👤 Task 1.2 — Rc Fritz (Backend & Database)
+#### Task 1.2: Rc Fritz (Backend & Database)
 - **Task:** Create all domain models, `ApplicationDbContext`, initial migration, and `DbSeeder`.
 - **Files to touch:** `Models/*.cs`, `Data/ApplicationDbContext.cs`, `Data/DbSeeder.cs`, `Migrations/`.
 - **What to do:**
@@ -71,7 +71,7 @@ Sprints/
   7. Implement `DbSeeder.cs`: create `Admin` and `Citizen` roles, seed default admin (`admin@kalsadaalert.local`) and citizen accounts, and seed 6–8 sample hazards around PUP-Manila (`14.5979, 121.0108`).
 - **Definition of Done:** Running `dotnet ef database update` succeeds and seeded records appear in the database.
 
-#### 👤 Task 1.3 — John Lorenz (Frontend & UI/UX)
+#### Task 1.3: John Lorenz (Frontend & UI/UX)
 - **Task:** Responsive `_Layout.cshtml` with role-aware navbar.
 - **Files to touch:** `Views/Shared/_Layout.cshtml`, `wwwroot/css/site.css`.
 - **What to do:**
@@ -83,7 +83,7 @@ Sprints/
   3. Prepare navbar placeholder for the unread alert notification badge (Sprint 5).
 - **Definition of Done:** Mobile hamburger menu toggles cleanly; layout renders consistently across desktop and mobile.
 
-#### 👤 Task 1.4 — Louis Martin (Frontend & QA)
+#### Task 1.4: Louis Martin (Frontend & QA)
 - **Task:** Custom Register view and QA checklist creation.
 - **Files to touch:** `Areas/Identity/Pages/Account/Register.cshtml`, `docs/qa_test_matrix.md`.
 - **What to do:**
@@ -94,7 +94,7 @@ Sprints/
 
 ---
 
-## Sprint 2 — Centralized Report System
+## Sprint 2: Centralized Report System
 
 **Goal:** Citizens can submit hazard reports with photos, view details, search/filter the public list, and manage their own submissions.
 
@@ -107,7 +107,7 @@ Sprints/
 
 ### Sprint 2 Detailed Task Cards
 
-#### 👤 Task 2.1 — Rc Fritz (Backend & Database)
+#### Task 2.1: Rc Fritz (Backend & Database)
 - **Task:** Define ViewModels and data query methods for Hazard lifecycle.
 - **Files to touch:** `ViewModels/HazardCreateViewModel.cs`, `ViewModels/HazardListViewModel.cs`, `ViewModels/HazardDetailsViewModel.cs`, `Services/HazardService.cs`.
 - **What to do:**
@@ -120,7 +120,7 @@ Sprints/
      - `WithdrawHazardAsync(hazardId, userId)`: verifies ownership; if status is `Reported` with 0 confirmations, updates status to `Rejected` with note `"Withdrawn by reporter"`.
 - **Definition of Done:** Queries execute efficiently without throwing N+1 errors or exposing reporter emails.
 
-#### 👤 Task 2.2 — John Kylle (Backend Lead)
+#### Task 2.2: John Kylle (Backend Lead)
 - **Task:** `FileUploadService` and `HazardsController`.
 - **Files to touch:** `Services/FileUploadService.cs`, `Controllers/HazardsController.cs`.
 - **What to do:**
@@ -134,7 +134,7 @@ Sprints/
      - `POST Withdraw(int id)`: calls `HazardService.WithdrawHazardAsync`.
 - **Definition of Done:** Non-image uploads are rejected with validation errors; valid images save to `wwwroot/uploads` with GUID names.
 
-#### 👤 Task 2.3 — John Lorenz (Frontend & UI/UX)
+#### Task 2.3: John Lorenz (Frontend & UI/UX)
 - **Task:** Razor views for Hazard Details and Public Hazard List.
 - **Files to touch:** `Views/Hazards/Details.cshtml`, `Views/Home/List.cshtml`.
 - **What to do:**
@@ -142,7 +142,7 @@ Sprints/
   2. Build `Home/List.cshtml`: filter controls (dropdowns for Type, Severity, Status), search box, responsive cards/table, pagination controls.
 - **Definition of Done:** Details view looks polished on mobile; list filters refresh results correctly.
 
-#### 👤 Task 2.4 — Louis Martin (Frontend & QA)
+#### Task 2.4: Louis Martin (Frontend & QA)
 - **Task:** Create Hazard form with photo preview and My Reports page.
 - **Files to touch:** `Views/Hazards/Create.cshtml`, `Views/Hazards/MyReports.cshtml`.
 - **What to do:**
@@ -152,7 +152,7 @@ Sprints/
 
 ---
 
-## Sprint 3 — Interactive Map & Duplicate Prevention (~20 m)
+## Sprint 3: Interactive Map & Duplicate Prevention (~20 m)
 
 **Goal:** Verified hazards appear on a live Leaflet.js map; reporters pick pin locations; submissions within ~20m trigger duplicate detection with an override option.
 
@@ -165,7 +165,7 @@ Sprints/
 
 ### Sprint 3 Detailed Task Cards
 
-#### 👤 Task 3.1 — John Kylle (Backend Lead)
+#### Task 3.1: John Kylle (Backend Lead)
 - **Task:** Haversine distance calculator and duplicate check.
 - **Files to touch:** `Services/GeoHelper.cs`, `Services/HazardService.cs`.
 - **What to do:**
@@ -177,7 +177,7 @@ Sprints/
      - If nearby duplicate found and `model.ConfirmDuplicateOverride == false`, redisplay form with duplicate warning and link to existing report.
 - **Definition of Done:** Submitting a report 10 meters from an existing open pothole halts submission and displays duplicate warning.
 
-#### 👤 Task 3.2 — Rc Fritz (Backend & Database)
+#### Task 3.2: Rc Fritz (Backend & Database)
 - **Task:** Public-safe Map Pins JSON endpoint.
 - **Files to touch:** `ViewModels/HazardMapPinDto.cs`, `Controllers/HomeController.cs`.
 - **What to do:**
@@ -187,7 +187,7 @@ Sprints/
      - Return `Json(pins)`.
 - **Definition of Done:** Endpoint returns valid JSON with status 200; sensitive user data is absent.
 
-#### 👤 Task 3.3 — John Lorenz (Frontend & UI/UX)
+#### Task 3.3: John Lorenz (Frontend & UI/UX)
 - **Task:** Public Leaflet.js interactive map.
 - **Files to touch:** `Views/Home/Index.cshtml`, `wwwroot/js/map-viewer.js`.
 - **What to do:**
@@ -196,7 +196,7 @@ Sprints/
   3. Clicking a marker displays a popup with photo thumbnail, type, severity, and link to `/Hazards/Details/{id}`.
 - **Definition of Done:** Map loads smoothly, pan/zoom works, and clicking markers opens populated popups.
 
-#### 👤 Task 3.4 — Louis Martin (Frontend & QA)
+#### Task 3.4: Louis Martin (Frontend & QA)
 - **Task:** Coordinate pin picker and duplicate alert banner on Create view.
 - **Files to touch:** `Views/Hazards/Create.cshtml`, `wwwroot/js/map-picker.js`.
 - **What to do:**
@@ -206,7 +206,7 @@ Sprints/
 
 ---
 
-## Sprint 4 — Community Verification, History & Countdown
+## Sprint 4: Community Verification, History & Countdown
 
 **Goal:** Citizens confirm reports ("I see this too"); 3 confirmations auto-verify the hazard; repair countdown and status audit timeline display on Details page.
 
@@ -219,7 +219,7 @@ Sprints/
 
 ### Sprint 4 Detailed Task Cards
 
-#### 👤 Task 4.1 — John Kylle (Backend Lead)
+#### Task 4.1: John Kylle (Backend Lead)
 - **Task:** Confirmation logic and auto-verification at 3 votes.
 - **Files to touch:** `Services/HazardService.cs`, `Controllers/HazardsController.cs`.
 - **What to do:**
@@ -235,7 +235,7 @@ Sprints/
   2. Add `POST /Hazards/Confirm/{id}` endpoint in `HazardsController`.
 - **Definition of Done:** 3 confirmations automatically change status to `Verified` and populate `VerifiedAt` and `DueAt`.
 
-#### 👤 Task 4.2 — Rc Fritz (Backend & Database)
+#### Task 4.2: Rc Fritz (Backend & Database)
 - **Task:** Standardize atomic `StatusHistory` logging across all status changes.
 - **Files to touch:** `Services/HazardService.cs`.
 - **What to do:**
@@ -243,7 +243,7 @@ Sprints/
   2. Verify that whenever `Hazard.Status` changes (Create, Auto-verify, Admin actions), a `StatusHistory` record is inserted inside the same database transaction/context save.
 - **Definition of Done:** Querying `StatusHistory` displays a complete chronological trail from `Reported` to current status.
 
-#### 👤 Task 4.3 — John Lorenz (Frontend & UI/UX)
+#### Task 4.3: John Lorenz (Frontend & UI/UX)
 - **Task:** Repair countdown banner and `StatusHistory` timeline UI.
 - **Files to touch:** `Views/Hazards/Details.cshtml`, `wwwroot/css/timeline.css`.
 - **What to do:**
@@ -254,7 +254,7 @@ Sprints/
   2. Style vertical timeline showing `StatusHistory` steps with dates and notes.
 - **Definition of Done:** Overdue hazards clearly display overdue badge; timeline renders history entries accurately.
 
-#### 👤 Task 4.4 — Louis Martin (Frontend & QA)
+#### Task 4.4: Louis Martin (Frontend & QA)
 - **Task:** "I see this too" button and Unverified hazards toggle.
 - **Files to touch:** `Views/Hazards/Details.cshtml`, `Views/Home/Index.cshtml`, `Views/Home/List.cshtml`.
 - **What to do:**
@@ -266,7 +266,7 @@ Sprints/
 
 ---
 
-## Sprint 5 — In-App Notifications
+## Sprint 5: In-App Notifications
 
 **Goal:** Citizens save up to 3 alert areas (100m–1000m radius); verified Critical hazards automatically dispatch in-app notifications to nearby subscribers.
 
@@ -279,7 +279,7 @@ Sprints/
 
 ### Sprint 5 Detailed Task Cards
 
-#### 👤 Task 5.1 — Rc Fritz (Backend & Database)
+#### Task 5.1: Rc Fritz (Backend & Database)
 - **Task:** Alert subscriptions and notifications database queries.
 - **Files to touch:** `ViewModels/AlertSubscriptionViewModel.cs`, `Services/NotificationService.cs`.
 - **What to do:**
@@ -293,7 +293,7 @@ Sprints/
      - `MarkAsReadAsync(notificationId, userId)`: sets `IsRead = true`.
 - **Definition of Done:** Attempting to create a 4th alert pin is rejected with an error.
 
-#### 👤 Task 5.2 — John Kylle (Backend Lead)
+#### Task 5.2: John Kylle (Backend Lead)
 - **Task:** Automated notification dispatch on Critical verification.
 - **Files to touch:** `Services/NotificationService.cs`, `Services/HazardService.cs`, `Controllers/AlertsController.cs`.
 - **What to do:**
@@ -307,7 +307,7 @@ Sprints/
   3. Create `AlertsController` with actions: `Index`, `CreatePin`, `DeletePin`, `MarkAsRead`, `UnreadCount`.
 - **Definition of Done:** Verifying a Critical hazard near a saved pin creates an unread notification for that user.
 
-#### 👤 Task 5.3 — John Lorenz (Frontend & UI/UX)
+#### Task 5.3: John Lorenz (Frontend & UI/UX)
 - **Task:** Navbar unread badge and notification inbox UI.
 - **Files to touch:** `Views/Shared/_Layout.cshtml`, `Views/Alerts/Index.cshtml`, `wwwroot/js/notifications.js`.
 - **What to do:**
@@ -315,7 +315,7 @@ Sprints/
   2. Style notification items on `Alerts/Index.cshtml`: highlight unread items with a subtle background; display relative timestamp and clickable link to `/Hazards/Details/{id}`.
 - **Definition of Done:** Unread badge displays correct count; clicking "Mark as Read" clears highlight and updates badge.
 
-#### 👤 Task 5.4 — Louis Martin (Frontend & QA)
+#### Task 5.4: Louis Martin (Frontend & QA)
 - **Task:** Alert pin configuration UI with radius slider and interactive map.
 - **Files to touch:** `Views/Alerts/Index.cshtml`, `wwwroot/js/alert-pins.js`.
 - **What to do:**
@@ -328,7 +328,7 @@ Sprints/
 
 ---
 
-## Sprint 6 — Admin Dashboard, QA & Demo Polish
+## Sprint 6: Admin Dashboard, QA & Demo Polish
 
 **Goal:** Admin dashboard with real-time KPIs, status workflows (Approve, Reject, Forward, Repaired), full QA matrix test execution, and demo readiness.
 
@@ -341,7 +341,7 @@ Sprints/
 
 ### Sprint 6 Detailed Task Cards
 
-#### 👤 Task 6.1 — Rc Fritz (Backend & Database)
+#### Task 6.1: Rc Fritz (Backend & Database)
 - **Task:** Admin KPIs and Notification Audit Log query.
 - **Files to touch:** `ViewModels/AdminDashboardViewModel.cs`, `Controllers/AdminController.cs`.
 - **What to do:**
@@ -353,7 +353,7 @@ Sprints/
   3. Create query for Admin Notification Log showing all dispatched in-app alerts with timestamps.
 - **Definition of Done:** KPI counts match actual database counts exactly.
 
-#### 👤 Task 6.2 — John Kylle (Backend Lead)
+#### Task 6.2: John Kylle (Backend Lead)
 - **Task:** Admin workflow actions, transition guards, and role authorization.
 - **Files to touch:** `Controllers/AdminController.cs`, `Services/HazardService.cs`.
 - **What to do:**
@@ -366,7 +366,7 @@ Sprints/
   3. Guard transitions: prevent illegal state changes (e.g., cannot reject a `Repaired` hazard).
 - **Definition of Done:** Non-admin users visiting `/Admin` receive `403 Forbidden`; all admin status updates record `StatusHistory`.
 
-#### 👤 Task 6.3 — John Lorenz (Frontend & UI/UX)
+#### Task 6.3: John Lorenz (Frontend & UI/UX)
 - **Task:** Admin Dashboard UI and Action Modals.
 - **Files to touch:** `Views/Admin/Dashboard.cshtml`, `Views/Admin/Notifications.cshtml`.
 - **What to do:**
@@ -378,7 +378,7 @@ Sprints/
   3. Polish mobile responsive layout, empty states, and error alerts.
 - **Definition of Done:** Admin actions trigger modals; table updates cleanly after status change.
 
-#### 👤 Task 6.4 — Louis Martin (Frontend & QA)
+#### Task 6.4: Louis Martin (Frontend & QA)
 - **Task:** QA test matrix execution and demo presentation preparation.
 - **Files to touch:** `docs/qa_test_matrix.md`, `docs/demo_script.md`.
 - **What to do:**
