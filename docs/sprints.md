@@ -14,6 +14,7 @@ Incremental 6-sprint build plan for **KalsadaAlert**. Each task includes specifi
    - **Lorenz:** `Views/Home/`, `Views/Shared/`, `Views/Admin/`, CSS/theme
    - **Louis:** `Views/Hazards/`, `Views/Alerts/`, client-side JS pin pickers, QA
 4. **Computed Overdue Rule:** `Overdue` is NOT an enum value in `HazardStatus`. It is a computed query: `(Status == Verified || Status == Forwarded) && DateTime.UtcNow > DueAt`.
+5. **Pinned Versions:** Use .NET SDK 10.0.x and install the EF tool with `dotnet tool install --global dotnet-ef --version 10.0.12`. Do not install version 11.0.0.
 
 ---
 
@@ -48,7 +49,7 @@ Sprints/
 - **Task:** Solution scaffolding and Identity configuration.
 - **Files to touch:** `KalsadaAlert.csproj`, `Program.cs`, `appsettings.json`.
 - **What to do:**
-  1. Initialize ASP.NET Core 8.0/9.0 MVC solution with Identity.
+  1. Initialize ASP.NET Core MVC solution with Identity. Pinned versions: .NET 10 (SDK 10.0.x), EF Core 10.0.12, SQLite.
   2. Configure cookie authentication with access denied and login redirection paths.
   3. Ensure `.gitignore` ignores `bin/`, `obj/`, `appsettings.Development.json` secrets, and `wwwroot/uploads/*`.
   4. Push the base clean build to `main` so Rc, Lorenz, and Louis can pull before creating feature branches.
