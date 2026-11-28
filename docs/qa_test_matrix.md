@@ -1,0 +1,21 @@
+# KalsadaAlert — QA Test Matrix
+
+Comprehensive test matrix covering all functional requirements, security rules, and edge cases.
+
+**Tester:** Louis Martin F. Aguilon (Frontend & QA)  
+**Status Legend:**  
+- `PASS`: Tested and working as expected  
+- `FAIL`: Bug found (needs fix)  
+- `PENDING`: Waiting for feature implementation / not yet tested  
+
+---
+
+## F1: Authentication & Role-Based Access Control (RBAC)
+
+| Test ID | Scenario | Preconditions / Input | Expected Result | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `TC-AUTH-01` | Registration without Data Privacy Consent | Checkbox unchecked, valid email & password | Form submission is blocked; client-side/server error prompts user to accept privacy consent | `PASS` |
+| `TC-AUTH-02` | Successful Citizen Registration | Checkbox checked, valid email, password, optional DisplayName | Account created, default role `Citizen` assigned, redirected to home page logged in | `PASS` |
+| `TC-AUTH-03` | Visitor Access Restriction | Visitor (not logged in) navigates to `/Hazards/Create` or `/Alerts` | Redirected to `/Identity/Account/Login` with return URL | `PENDING` |
+| `TC-AUTH-04` | Citizen Admin Access Restriction | Logged-in user with `Citizen` role tries to access `/Admin` | Returns `403 Forbidden` / Access Denied | `PENDING` |
+| `TC-AUTH-05` | Admin Access | User logged in with `Admin` role navigates to `/Admin` | Successfully loads Admin Dashboard | `PENDING` |
