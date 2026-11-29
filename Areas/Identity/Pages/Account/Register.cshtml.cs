@@ -38,7 +38,7 @@ namespace KalsadaAlert.Areas.Identity.Pages.Account
             public string? DisplayName { get; set; }
 
             [Required]
-            [StringLength(100, ErrorMessage = "The {0} must be at least {2} and at max {1} character long.",
+            [StringLength(100, ErrorMessage = "The {0} must be at least {2} and at max {1} characters long.",
             MinimumLength = 6)]
 
             [DataType(DataType.Password)]
@@ -47,7 +47,7 @@ namespace KalsadaAlert.Areas.Identity.Pages.Account
 
             [DataType(DataType.Password)]
             [Display(Name = "Confirm Password")]
-            [Compare("Password", ErrorMessage = "The password and confirmation password do not match.            ")]
+            [Compare("Password", ErrorMessage = "The password and confirmation password do not match.")]
             public string ConfirmPassword { get; set; } = string.Empty;
 
             [Range(typeof(bool), "true", "true", ErrorMessage = "You must agree to the Data Privacy Notice to register.")]
@@ -65,11 +65,6 @@ namespace KalsadaAlert.Areas.Identity.Pages.Account
         {
             returnUrl ??= Url.Content("~/");
             ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
-
-            if (!Input.Consent)
-            {
-                ModelState.AddModelError("Input.Consent", "You must agree to the Data Privacy Notice to register.");
-            }
 
             if (ModelState.IsValid)
             {
