@@ -22,6 +22,10 @@ Comprehensive test matrix covering all functional requirements, security rules, 
 
 ---
 
+## Base Navigation & Responsive Layout (Task 1.3)
+
+| Test ID | Scenario | Preconditions / Input | Expected Result | Status |
+| :--- | :--- | :--- | :--- | :--- |
 | `TC-NAV-01` | Visitor Navbar Visibility | Visitor (not logged in) views homepage | Displays Map, Browse Hazards, Login, Register. Hides Citizen & Admin links | `PASS` |
 | `TC-NAV-02` | Citizen Navbar Visibility | Logged in as `Citizen` | Displays Report Hazards, My Reports, My Alerts (with unread badge). Hides Admin Dashboard | `PASS` |
 | `TC-NAV-03` | Admin Navbar Visibility | Logged in as `Admin` | Displays Admin Dashboard. Hides Citizen links | `PASS` |
