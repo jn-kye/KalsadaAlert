@@ -75,5 +75,137 @@ namespace KalsadaAlert.Services
             await context.SaveChangesAsync();
             return (true, null);
         }
+
+        public async Task<HazardListViewModel> GetPagedHazardsAsync(
+            HazardType? type = null,
+            HazardSeverity? severity = null,
+            HazardStatus? status = null,
+            string? search = null,
+            string sortBy = "newest",
+            bool showUnverified = false,
+            int page = 1,
+            int pageSize = 10)
+        {
+            if (page < 1) 
+                page = 1;
+
+            IQueryable<Hazard> query = context.Hazards.AsNoTracking().Where(h => h.Status != HazardStatus.Rejected);
+
+            if (!showUnverified) query = query.Where(h => h.Status != HazardStatus.Reported);
+
+            if (type.HasValue) query = query.Where(h => h.HazardType == type.Value);
+
+            if (severity.HasValue) query = query.Where(h => h.Severity == severity.Value);
+
+            if (status.HasValue) query = query.Where(h => h.Status == status.Value);
+
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                var term = search.Trim().ToLower();
+                query = query.Where(h =>
+                    (h.LocationNote != null && h.LocationNote.ToLower().Contains(term)) || (h.Description != null && h.Description.ToLower().Contains(term)));
+            }
+
+            query = sortBy == "severity" ? query.OrderByDescending(h => h.Severity).ThenByDescending(h => h.CreatedAt) : query.OrderByDescending(h => h.CreatedAt);
+
+            var totalCount = await query.CountAsync();
+
+            var items = await query.Skip((page - 1) * pageSize).Take(pageSize).Select(h => new HazardListItemViewModel
+            {
+                Id = h.Id,
+                HazardType = h.HazardType,
+                Severity = h.Severity,
+                Status = h.Status,
+                LocationNote = h.LocationNote,
+                PhotoPath = h.PhotoPath,
+                ConfirmationCount = h.ConfirmationCount,
+                DueAt = h.DueAt,
+                CreatedAt = h.CreatedAt
+            }).ToListAsync();
+
+            return new HazardListViewModel
+            {
+                SelectedType = type,
+                SelectedSeverity = severity,
+                SelectedStatus = status,
+                SearchQuery = search,
+                SortBy = sortBy,
+                ShowUnverified = showUnverified,
+                CurrentPage = page,
+                PageSize = pageSize,
+                TotalCount = totalCount,
+                Items = items
+            };
+        }
+
+        public async Task<HazardDetailsViewModel?>GetHazardDetailsAsync(int id, string? currentUserId = null, bool isAdmin = false)
+        {
+            var hazard = await context.Hazards.AsNoTracking().FirstOrDefaultAsync(h =>  h.Id == id);
+
+            if (hazard == null)
+                return null;
+
+            var isOwner = !string.IsNullOrEmpty(currentUserId) && hazard.ReporterId == currentUserId;
+
+            if (hazard.Status == HazardStatus.Rejected && !isOwner && !isAdmin)
+                return null;
+
+            var hasConfirmed = !string.IsNullOrEmpty(currentUserId) && await context.Confirmations.AsNoTracking().AnyAsync(c => c.HazardId == id && c.UserId == currentUserId);
+
+            var canConfirm = !string.IsNullOrEmpty(currentUserId) && !isOwner && !hasConfirmed && (hazard.Status == HazardStatus.Reported || hazard.Status == HazardStatus.Verified);
+
+            var histories = await context.StatusHistories.AsNoTracking().Where(s => s.HazardId == id).OrderBy(s => s.ChangedAt).Select(s => new StatusHistoryItemViewModel
+            {
+                FromStatus = s.FromStatus,
+                    ToStatus = s.ToStatus,
+                    ChangedByDisplay = s.ChangedById == null ? "System (Auto-Verified)" : (s.ChangedById == hazard.ReporterId ? "Resident" : "Admin"),
+                    Note = s.Note,
+                    ChangedAt = s.ChangedAt
+            }).ToListAsync();
+
+            return new HazardDetailsViewModel
+            {
+                Id = hazard.Id,
+                HazardType = hazard.HazardType,
+                Severity = hazard.Severity,
+                Status = hazard.Status,
+                Latitude = hazard.Latitude,
+                Longitude = hazard.Longitude,
+                LocationNote = hazard.LocationNote,
+                Description = hazard.Description,
+                PhotoPath = hazard.PhotoPath,
+                ConfirmationCount = hazard.ConfirmationCount,
+                ResponsibleOffice = hazard.ResponsibleOffice,
+                VerifiedAt = hazard.VerifiedAt,
+                DueAt = hazard.DueAt,
+                RepairedAt = hazard.RepairedAt,
+                StaffNote = hazard.StaffNote,
+                CreatedAt = hazard.CreatedAt,
+                UpdatedAt = hazard.UpdatedAt,
+                ReporterDisplay = "Reported by a resident",
+                CanConfirm = canConfirm,
+                HasConfirmed = hasConfirmed,
+                IsOwner = isOwner,
+                StatusHistory = histories
+            };
+        }
+
+        public async Task<List<HazardListItemViewModel>>GetCitizenReportsAsync(string userId)
+        {
+            var hazard = await context.Hazards.AsNoTracking().Where(h => h.ReporterId == userId).OrderByDescending(h => h.CreatedAt).Select(h => new HazardListItemViewModel
+            {
+                Id = h.Id,
+                HazardType = h.HazardType,
+                Severity = h.Severity,
+                Status = h.Status,
+                LocationNote = h.LocationNote,
+                PhotoPath = h.PhotoPath,
+                ConfirmationCount = h.ConfirmationCount,
+                DueAt = h.DueAt,
+                CreatedAt = h.CreatedAt
+            }).ToListAsync();
+
+            return hazard;
+        }
     }
 }
