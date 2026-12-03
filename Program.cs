@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using KalsadaAlert.Data;
 using KalsadaAlert.Models;
+using KalsadaAlert.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -25,6 +26,7 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.AccessDeniedPath = "/Identity/Account/AccessDenied";
 });
 
+builder.Services.AddScoped<HazardService>();
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
