@@ -1,14 +1,43 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using KalsadaAlert.Models;
+using KalsadaAlert.Services;
 
 namespace KalsadaAlert.Controllers;
 
-public class HomeController : Controller
+public class HomeController(HazardService hazardService) : Controller
 {
     public IActionResult Index()
     {
         return View();
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> List(
+        HazardType? type = null,
+        HazardType? selectedType = null,
+        HazardSeverity? severity = null,
+        HazardSeverity? selectedSeverity = null,
+        HazardStatus? status = null,
+        HazardStatus? selectedStatus = null,
+        string? search = null,
+        string? searchQuery = null,
+        string sortBy = "newest",
+        bool showUnverified = false,
+        int page = 1,
+        int? currentPage = null)
+    {
+        var includeUnverified = showUnverified && (User.Identity?.IsAuthenticated ?? false);
+        var model = await hazardService.GetPagedHazardsAsync(
+            type: type ?? selectedType,
+            severity: severity ?? selectedSeverity,
+            status: status ?? selectedStatus,
+            search: search ?? searchQuery,
+            sortBy: sortBy,
+            showUnverified: includeUnverified,
+            page: currentPage ?? page);
+
+        return View(model);
     }
 
     public IActionResult Privacy()
