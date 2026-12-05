@@ -1,0 +1,139 @@
+@using KalsadaAlert.Helpers
+@using KalsadaAlert.Models
+@model KalsadaAlert.ViewModels.HazardDetailsViewModel
+@{
+    ViewData["Title"] = $"{HazardDisplayHelper.FormatHazardType(Model.HazardType)} Details";
+}
+
+<div class="mb-3">
+    <a class="btn btn-sm btn-outline-secondary" asp-controller="Home" asp-action="List">
+        &larr; Back to Hazard List
+    </a>
+</div>
+
+<div class="row g-4">
+    <div class="col-12 col-lg-7">
+        <div class="card shadow-sm overflow-hidden">
+            @if (!string.IsNullOrWhiteSpace(Model.PhotoPath))
+            {
+                <img src="@Model.PhotoPath"
+                     alt="@HazardDisplayHelper.FormatHazardType(Model.HazardType)"
+                     class="card-img-top hazard-details-img"
+                     onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');" />
+                <div class="hazard-details-placeholder d-none d-flex align-items-center justify-content-center">
+                    Photo unavailable
+                </div>
+            }
+            else
+            {
+                <div class="hazard-details-placeholder d-flex align-items-center justify-content-center">
+                    No photo provided
+                </div>
+            }
+
+            <div class="card-body">
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <span class="badge @HazardDisplayHelper.SeverityBadgeClass(Model.Severity)">@Model.Severity Severity</span>
+                    <span class="badge @HazardDisplayHelper.StatusBadgeClass(Model.Status)">@Model.Status</span>
+                    @if (Model.IsOverdue)
+                    {
+                        <span class="badge bg-danger">OVERDUE</span>
+                    }
+                </div>
+
+                <h1 class="h3 mb-2">@HazardDisplayHelper.FormatHazardType(Model.HazardType)</h1>
+                <p class="text-muted small mb-3">
+                    @Model.ReporterDisplay &middot; Reported @Model.CreatedAt.ToString("MMM d, yyyy 'at' h:mm tt") UTC
+                </p>
+
+                <h2 class="h6 text-uppercase text-muted">Location</h2>
+                <p class="mb-1">
+                    @(string.IsNullOrWhiteSpace(Model.LocationNote) ? "No landmark specified" : Model.LocationNote)
+                </p>
+                <p class="text-muted small mb-3">
+                    Coordinates: @Model.Latitude.ToString("F5"), @Model.Longitude.ToString("F5")
+                </p>
+
+                <h2 class="h6 text-uppercase text-muted">Description</h2>
+                <p class="mb-0">
+                    @(string.IsNullOrWhiteSpace(Model.Description) ? "No additional description provided." : Model.Description)
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-5">
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <h2 class="h5 mb-3">Report Summary</h2>
+                <dl class="row mb-0">
+                    <dt class="col-5 text-muted">Confirmations</dt>
+                    <dd class="col-7 fw-semibold">@Model.ConfirmationCount</dd>
+
+                    @if (!string.IsNullOrWhiteSpace(Model.ResponsibleOffice))
+                    {
+                        <dt class="col-5 text-muted">Assigned Office</dt>
+                        <dd class="col-7">@Model.ResponsibleOffice</dd>
+                    }
+
+                    @if (Model.VerifiedAt.HasValue)
+                    {
+                        <dt class="col-5 text-muted">Verified</dt>
+                        <dd class="col-7">@Model.VerifiedAt.Value.ToString("MMM d, yyyy")</dd>
+                    }
+
+                    @if (Model.DueAt.HasValue && Model.Status != HazardStatus.Repaired && Model.Status != HazardStatus.Rejected)
+                    {
+                        <dt class="col-5 text-muted">Repair Target</dt>
+                        <dd class="col-7 @(Model.IsOverdue ? "text-danger fw-semibold" : "")">
+                            @Model.DueAt.Value.ToString("MMM d, yyyy")
+                            @(Model.IsOverdue ? "(Overdue)" : "")
+                        </dd>
+                    }
+
+                    @if (Model.RepairedAt.HasValue)
+                    {
+                        <dt class="col-5 text-muted">Repaired</dt>
+                        <dd class="col-7 text-success fw-semibold">@Model.RepairedAt.Value.ToString("MMM d, yyyy")</dd>
+                    }
+
+                    @if (!string.IsNullOrWhiteSpace(Model.StaffNote))
+                    {
+                        <dt class="col-5 text-muted">Staff Note</dt>
+                        <dd class="col-7 mb-0">@Model.StaffNote</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h2 class="h5 mb-3">Status History</h2>
+                @if (!Model.StatusHistory.Any())
+                {
+                    <p class="text-muted small mb-0">No status updates recorded yet.</p>
+                }
+                else
+                {
+                    <ul class="list-group list-group-flush">
+                        @foreach (var entry in Model.StatusHistory)
+                        {
+                            <li class="list-group-item px-0">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="fw-semibold">@entry.ToStatus</span>
+                                    <span class="text-muted small">@entry.ChangedAt.ToString("MMM d, yyyy HH:mm")</span>
+                                </div>
+                                <div class="small text-muted">By @entry.ChangedByDisplay</div>
+                                @if (!string.IsNullOrWhiteSpace(entry.Note))
+                                {
+                                    <div class="small mt-1">@entry.Note</div>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
