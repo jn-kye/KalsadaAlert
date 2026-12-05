@@ -27,6 +27,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 
 builder.Services.AddScoped<HazardService>();
+builder.Services.AddScoped<FileUploadService>();
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
@@ -61,6 +62,10 @@ app.MapRazorPages()
    .WithStaticAssets();
 
 using (var scope = app.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    await dbContext.Database.MigrateAsync();
     await DbSeeder.SeedAsync(scope.ServiceProvider);
+}
 
 app.Run();
