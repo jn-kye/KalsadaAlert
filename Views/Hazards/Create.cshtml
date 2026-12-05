@@ -1,0 +1,122 @@
+@model KalsadaAlert.ViewModels.HazardCreateViewModel
+@{
+  ViewData["Title"] = "Report Hazard";  
+}
+
+<div class="row justify-content-center mt-4 mb-5">
+    <div class="col-md-8 col-lg-7">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h2 class="card-title mb-1">Report a Road Hazard</h2>
+                <p class="text-muted small mb-3">
+                    Help keep your community safe by reporting dangerous road conditions.
+                </p>
+
+                <div class="alert alert-warning small" role="alert">
+                    <strong>Safety &amp; Privacy Reminder:</strong>
+                    Stand in a safe spot away from traffic when taking a photo.
+                    Please avoid capturing faces or vehicle license plates. Your email will never be shown publicly.
+                </div>
+
+                <form asp-controller="Hazards" asp-action="Create" method="post" enctype="multipart/form-data">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+                        <input type="hidden" asp-for="ConfirmDuplicateOverride" />
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label asp-for="HazardType" class="form-label fw-semibold"></label>
+                                <select asp-for="HazardType" asp-items="Html.GetEnumSelectList<HazardType>()" class="form-select">
+                                    <option value="">-- Select Hazard Type --</option>
+                                </select>
+                                <span asp-validation-for="HazardType" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="Severity" class="form-label fw-semibold"></label>
+                                <select asp-for="Severity" asp-items="Html.GetEnumSelectList<HazardSeverity>()" class="form-select">
+                                    <option value="">-- Select Severity --</option>  
+                                </select>
+                                <span asp-validation-for="Severity" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label asp-for="Latitude" class="form-label fw-semibold">Latitude</label>
+                                <input asp-for="Latitude" type="number" step="any" class="form-control" placeholder="e.g. 14.5979" />
+                                <span asp-validation-for="Latitude" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label asp-for="Longitude" class="form-label fw-semibold">Longitude</label>
+                                <input asp-for="Longitude" type="number" step="any" class="form-control" placeholder="e.g. 121.0108" />
+                                <span asp-validation-for="Longitude" class="text-danger small"></span>
+                            </div>
+
+                            <div class="col-12 mt-1">
+                                <small class="text-muted">Tip: PUP-Manila is around
+                                    <code>14.5979, 121.0108</code>. Map pin picker will be added in Sprint 3.</small>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="LocationNote" class="form-label fw-semibold"></label>
+                            <input asp-for="LocationNote" class="form-control" placeholder="e.g. In front of PUP Main Gate, Anonas St." />
+                            <span asp-validation-for="LocationNote" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label fw-semibold"></label>
+                            <textarea asp-for="Description" class="form-control" rows="3" placeholder="Describe the hazard (size, depth, risk to riders/pedestrian)..."></textarea>
+                            <span asp-validation-for="Description" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-4">
+                            <label asp-for="Photo" class="form-label fw-semibold"></label>
+                            <input asp-for="Photo" type="file" id="photoInput" class="form-control" accept=".jpg, .jpeg, .png, .webp" />
+
+                            <div class="form-text">
+                                Accepted formats: JPG, JPEG, PNG, WEBP. Max size: 5 MB.
+                            </div>
+
+                            <span asp-validation-for="Photo" class="text-danger small"></span>
+
+                            <div id="photoPreviewContainer" class="mt-3 d-none">
+                                <p class="small text-muted mb-1">Photo Preview: </p>
+                                <img id="photoPreview" src="#" alt="Selected hazard preview" class="img-thumbnail" style="max-height: 240px;" />
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-primary px-4">Submit Report</button>
+                        </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const photoInput = document.getElementById('photoInput');
+        const previewContainer = document.getElementById('photoPreviewContainer');
+        const previewImg = document.getElementById('photoPreview');
+
+        photoInput.addEventListener('change', function(){
+            const file = this.files && this.files[0];
+            if (!file || !file.type.startsWith('image/')){
+                previewContainer.classList.add('d-none');
+                previewImg.src = '#';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                previewImg.src = e.target.result;
+                previewContainer.classList.remove('d-none');
+            };
+            reader.readAsDataURL(file);
+        });
+    </script>
+}
