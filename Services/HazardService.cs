@@ -207,5 +207,35 @@ namespace KalsadaAlert.Services
 
             return hazard;
         }
+
+        public async Task<(Hazard Hazard, double DistanceMeters)?> FindNearbyDuplicateAsync(
+            HazardType hazardType,
+            double latitude,
+            double longitude,
+            double radiusMeters = 20)
+        {
+            var candidates = await context.Hazards
+                .AsNoTracking()
+                .Where(h => h.HazardType == hazardType &&
+                            (h.Status == HazardStatus.Reported ||
+                             h.Status == HazardStatus.Verified ||
+                             h.Status == HazardStatus.Forwarded))
+                .ToListAsync();
+
+            Hazard? closestHazard = null;
+            var closestDistance = double.MaxValue;
+
+            foreach (var candidate in candidates)
+            {
+                var distance = GeoHelper.DistanceMeters(latitude, longitude, candidate.Latitude, candidate.Longitude);
+                if (distance <= radiusMeters && distance < closestDistance)
+                {
+                    closestDistance = distance;
+                    closestHazard = candidate;
+                }
+            }
+
+            return closestHazard is null ? null : (closestHazard, closestDistance);
+        }
     }
 }

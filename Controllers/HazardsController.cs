@@ -31,6 +31,30 @@ namespace KalsadaAlert.Controllers
             if (string.IsNullOrEmpty(userId))
                 return Challenge();
 
+            if (!model.ConfirmDuplicateOverride)
+            {
+                var duplicate = await hazardService.FindNearbyDuplicateAsync(
+                    model.HazardType,
+                    model.Latitude!.Value,
+                    model.Longitude!.Value);
+
+                if (duplicate is not null)
+                {
+                    var distanceMeters = (int)Math.Round(duplicate.Value.DistanceMeters);
+                    ViewBag.DuplicateHazardId = duplicate.Value.Hazard.Id;
+                    ViewBag.DuplicateDistanceMeters = distanceMeters;
+                    ViewBag.DuplicateLocationNote = duplicate.Value.Hazard.LocationNote;
+                    ViewBag.DuplicateStatus = duplicate.Value.Hazard.Status.ToString();
+
+                    ModelState.AddModelError(
+                        string.Empty,
+                        $"A similar open report was found ~{distanceMeters}m away (Report #{duplicate.Value.Hazard.Id}). " +
+                        "Please review the existing report or confirm this is a separate issue to submit anyway.");
+
+                    return View(model);
+                }
+            }
+
             var uploadResult = await fileUploadService.SavePhotoAsync(model.Photo);
             if (!uploadResult.Success)
             {
