@@ -2,3 +2,49 @@
   width: 32px;
   height: 32px;
 }
+
+/* Shared severity badge colors (Critical=Red, High=Orange, Medium=Yellow, Low=Blue) */
+.badge-severity-critical {
+  background-color: #dc2626;
+  color: #ffffff;
+}
+
+.badge-severity-high {
+  background-color: #ea580c;
+  color: #ffffff;
+}
+
+.badge-severity-medium {
+  background-color: #eab308;
+  color: #0f172a;
+}
+
+.badge-severity-low {
+  background-color: #2563eb;
+  color: #ffffff;
+}
+
+/* Hazard card & photo placeholders */
+.hazard-card-img {
+  height: 190px;
+  width: 100%;
+  object-fit: cover;
+}
+
+.hazard-card-placeholder {
+  height: 190px;
+  background-color: #f1f5f9;
+  color: #64748b;
+}
+
+.hazard-details-img {
+  max-height: 420px;
+  width: 100%;
+  object-fit: cover;
+}
+
+.hazard-details-placeholder {
+  height: 280px;
+  background-color: #f1f5f9;
+  color: #64748b;
+}
