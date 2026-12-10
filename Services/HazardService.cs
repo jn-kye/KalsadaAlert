@@ -86,7 +86,7 @@ namespace KalsadaAlert.Services
             int page = 1,
             int pageSize = 10)
         {
-            if (page < 1) 
+            if (page < 1)
                 page = 1;
 
             IQueryable<Hazard> query = context.Hazards.AsNoTracking().Where(h => h.Status != HazardStatus.Rejected);
@@ -138,9 +138,9 @@ namespace KalsadaAlert.Services
             };
         }
 
-        public async Task<HazardDetailsViewModel?>GetHazardDetailsAsync(int id, string? currentUserId = null, bool isAdmin = false)
+        public async Task<HazardDetailsViewModel?> GetHazardDetailsAsync(int id, string? currentUserId = null, bool isAdmin = false)
         {
-            var hazard = await context.Hazards.AsNoTracking().FirstOrDefaultAsync(h =>  h.Id == id);
+            var hazard = await context.Hazards.AsNoTracking().FirstOrDefaultAsync(h => h.Id == id);
 
             if (hazard == null)
                 return null;
@@ -157,10 +157,10 @@ namespace KalsadaAlert.Services
             var histories = await context.StatusHistories.AsNoTracking().Where(s => s.HazardId == id).OrderBy(s => s.ChangedAt).Select(s => new StatusHistoryItemViewModel
             {
                 FromStatus = s.FromStatus,
-                    ToStatus = s.ToStatus,
-                    ChangedByDisplay = s.ChangedById == null ? "System (Auto-Verified)" : (s.ChangedById == hazard.ReporterId ? "Resident" : "Admin"),
-                    Note = s.Note,
-                    ChangedAt = s.ChangedAt
+                ToStatus = s.ToStatus,
+                ChangedByDisplay = s.ChangedById == null ? "System (Auto-Verified)" : (s.ChangedById == hazard.ReporterId ? "Resident" : "Admin"),
+                Note = s.Note,
+                ChangedAt = s.ChangedAt
             }).ToListAsync();
 
             return new HazardDetailsViewModel
@@ -190,7 +190,7 @@ namespace KalsadaAlert.Services
             };
         }
 
-        public async Task<List<HazardListItemViewModel>>GetCitizenReportsAsync(string userId)
+        public async Task<List<HazardListItemViewModel>> GetCitizenReportsAsync(string userId)
         {
             var hazard = await context.Hazards.AsNoTracking().Where(h => h.ReporterId == userId).OrderByDescending(h => h.CreatedAt).Select(h => new HazardListItemViewModel
             {
@@ -236,6 +236,31 @@ namespace KalsadaAlert.Services
             }
 
             return closestHazard is null ? null : (closestHazard, closestDistance);
+        }
+
+        public async Task<List<HazardMapPinDto>>GetMapPinsAsync(bool showUnverified = false)
+        {
+            IQueryable<Hazard> query = context.Hazards.AsNoTracking();
+
+            if (showUnverified)
+                query = query.Where(h => h.Status == HazardStatus.Verified || h.Status == HazardStatus.Forwarded || h.Status == HazardStatus.Reported);
+
+            else
+                query = query.Where(h => h.Status == HazardStatus.Verified || h.Status == HazardStatus.Forwarded);
+
+            var hazard = await query.Select(h => new HazardMapPinDto
+            {
+                Id = h.Id,
+                Latitude = h.Latitude,
+                Longitude = h.Longitude,
+                HazardType = h.HazardType.ToString(),
+                Severity = h.Severity.ToString(),
+                Status = h.Status.ToString(),
+                PhotoPath = h.PhotoPath,
+                LocationNote = h.LocationNote
+            }).ToListAsync();
+
+            return hazard;
         }
     }
 }
