@@ -44,5 +44,5 @@ Comprehensive test matrix covering all functional requirements, security rules, 
 | `TC-REP-05` | Missing Coordinates / Required Fields | Submit `/Hazards/Create` without Latitude, Longitude, or Photo | Form submission blocked with field validation errors | `PASS` |
 | `TC-REP-06` | Citizen Withdraws Own Unconfirmed Report | On `/Hazards/MyReports`, click Withdraw on a `Reported` hazard with `0` confirmations and confirm modal | Status changes to `Rejected` with success banner | `PASS` |
 | `TC-REP-07` | Withdraw Blocked After Confirmations | Log in as `citizen2@kalsadaalert.local` and view `/Hazards/MyReports` (seeded report with 2 confirmations) | Withdraw button is disabled; cannot withdraw confirmed report | `PASS` |
-| `TC-REP-08` | Reporter Email Privacy (Details & List) | View hazard in `/Home/List` and `/Hazards/Details/{id}` | Displays `"Reported by a resident"`; reporter email never exposed | `PENDING` |
-| `TC-REP-09` | Public List Filters, Search & Pagination | Filter `/Home/List` by Type, Severity, Status, or landmark search | Results filter accurately; `Rejected` hazards never appear publicly | `PENDING` |
+| `TC-REP-08` | Reporter Email Privacy (Details & List) | View hazard in `/Home/List` and `/Hazards/Details/{id}` | Displays `"Reported by a resident"`; reporter email never exposed | `PASS` |
+| `TC-REP-09` | Public List Filters, Search & Pagination | Filter `/Home/List` by Type, Severity, Status, or landmark search | Results filter accurately; `Rejected` hazards never appear publicly | `PASS` |
