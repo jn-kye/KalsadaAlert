@@ -40,6 +40,17 @@ public class HomeController(HazardService hazardService) : Controller
         return View(model);
     }
 
+    [HttpGet]
+    public async Task<IActionResult> MapPins(bool showUnverified = false)
+    {
+        var includeUnverified = showUnverified && (User.Identity?.IsAuthenticated ?? false);
+
+        var pins = await hazardService.GetMapPinsAsync(includeUnverified);
+
+        return Json(pins);
+
+    }
+
     public IActionResult Privacy()
     {
         return View();
