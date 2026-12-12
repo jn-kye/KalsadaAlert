@@ -46,3 +46,17 @@ Comprehensive test matrix covering all functional requirements, security rules, 
 | `TC-REP-07` | Withdraw Blocked After Confirmations | Log in as `citizen2@kalsadaalert.local` and view `/Hazards/MyReports` (seeded report with 2 confirmations) | Withdraw button is disabled; cannot withdraw confirmed report | `PASS` |
 | `TC-REP-08` | Reporter Email Privacy (Details & List) | View hazard in `/Home/List` and `/Hazards/Details/{id}` | Displays `"Reported by a resident"`; reporter email never exposed | `PASS` |
 | `TC-REP-09` | Public List Filters, Search & Pagination | Filter `/Home/List` by Type, Severity, Status, or landmark search | Results filter accurately; `Rejected` hazards never appear publicly | `PASS` |
+
+---
+
+## F3: Interactive Map & 20m Duplicate Detection
+
+| Test ID | Scenario | Preconditions / Input | Expected Result | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `TC-MAP-01` | Public Map Visibility | Visitor views `/Home/Index` (`HomeController.Index` + `map-viewer.js`) | Leaflet map centered on PUP-Manila (`14.5979, 121.0108`, zoom 16) displays `Verified` and `Forwarded` pins color-coded by severity; `Rejected` never shown | `PASS` |
+| `TC-MAP-02` | Map Pin Popup & Details Link | Click/inspect marker popup definition in `map-viewer.js` and target `/Hazards/Details/{id}` | Popup displays photo, hazard type, severity, status, and working link to `/Hazards/Details/{id}` (`200 OK`) | `PASS` |
+| `TC-MAP-03` | `/Home/MapPins` JSON Privacy & Filter | `GET /Home/MapPins` (anonymous vs authenticated `?showUnverified=true`) | Returns `200` JSON with zero reporter emails or user IDs; anonymous sees only `Verified`/`Forwarded`; authenticated with `showUnverified=true` includes `Reported` | `PASS` |
+| `TC-MAP-04` | Interactive Pin Picker on Create | Open `/Hazards/Create` with `map-picker.js` | Leaflet picker `#hazardPickerMap` populates `Latitude`/`Longitude` on click/drag and preserves coordinates on form reload | `PASS` |
+| `TC-MAP-05` | 20m Duplicate Warning Banner | Submit same `HazardType` (`OpenManhole`) within 20m (`14.5979, 121.0108`) | Halts save (`200 OK`); renders *"Similar report found ~Xm away"*, *"View Existing Report"* link, and `ConfirmDuplicateOverride` checkbox | `PASS` |
+| `TC-MAP-06` | Duplicate Override Submission | Submit same `HazardType` within 20m with `ConfirmDuplicateOverride=true` | Bypasses duplicate halt, saves hazard, and redirects (`302`) to `/Hazards/Details/{id}` | `PASS` |
+| `TC-MAP-07` | Different Type at Same Location | Submit different `HazardType` (`BrokenSidewalk`) at `14.5979, 121.0108` | No duplicate warning triggered; saves and redirects (`302`) to `/Hazards/Details/{id}` | `PASS` |
