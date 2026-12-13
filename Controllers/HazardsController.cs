@@ -117,5 +117,29 @@ namespace KalsadaAlert.Controllers
 
             return RedirectToAction(nameof(MyReports));
         }
+
+        [Authorize]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Confirm(int id)
+        {
+            var userId = userManager.GetUserId(User);
+            if (string.IsNullOrEmpty(userId))
+                return Challenge();
+
+            var (success, autoVerified, errorMessage) = await hazardService.ConfirmAsync(id, userId);
+            if (success)
+            {
+                TempData["SuccessMessage"] = autoVerified
+                    ? "Confirmation recorded! This hazard has reached 3 confirmations and is now Verified."
+                    : "Thank you! Your confirmation has been recorded.";
+            }
+            else
+            {
+                TempData["ErrorMessage"] = errorMessage ?? "Unable to confirm this hazard.";
+            }
+
+            return RedirectToAction(nameof(Details), new { id });
+        }
     }
 }

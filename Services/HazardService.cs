@@ -262,5 +262,77 @@ namespace KalsadaAlert.Services
 
             return hazard;
         }
+
+        public static int GetTargetRepairDays(HazardSeverity severity) => severity switch
+        {
+            HazardSeverity.Critical => 3,
+            HazardSeverity.High => 7,
+            HazardSeverity.Medium => 14,
+            HazardSeverity.Low => 30,
+            _ => 14
+        };
+
+        public async Task<(bool Success, bool AutoVerified, string? ErrorMessage)> ConfirmAsync(int hazardId, string userId)
+        {
+            var hazard = await context.Hazards.FindAsync(hazardId);
+            if (hazard is null)
+                return (false, false, "Hazard report not found.");
+
+            if (hazard.ReporterId == userId)
+                return (false, false, "You cannot confirm your own hazard report.");
+
+            if (hazard.Status != HazardStatus.Reported && hazard.Status != HazardStatus.Verified)
+                return (false, false, "Only Reported or Verified hazards can be confirmed.");
+
+            var alreadyConfirmed = await context.Confirmations
+                .AsNoTracking()
+                .AnyAsync(c => c.HazardId == hazardId && c.UserId == userId);
+
+            if (alreadyConfirmed)
+                return (false, false, "You have already confirmed this hazard.");
+
+            var now = DateTime.UtcNow;
+
+            context.Confirmations.Add(new Confirmation
+            {
+                HazardId = hazardId,
+                UserId = userId,
+                CreatedAt = now
+            });
+
+            hazard.ConfirmationCount += 1;
+            hazard.UpdatedAt = now;
+
+            var autoVerified = false;
+            if (hazard.Status == HazardStatus.Reported && hazard.ConfirmationCount >= 3)
+            {
+                hazard.Status = HazardStatus.Verified;
+                hazard.VerifiedAt = now;
+                hazard.DueAt = now.AddDays(GetTargetRepairDays(hazard.Severity));
+
+                context.StatusHistories.Add(new StatusHistory
+                {
+                    HazardId = hazard.Id,
+                    FromStatus = HazardStatus.Reported,
+                    ToStatus = HazardStatus.Verified,
+                    ChangedById = null,
+                    Note = "Auto-verified by community confirmations",
+                    ChangedAt = now
+                });
+
+                autoVerified = true;
+            }
+
+            try
+            {
+                await context.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                return (false, false, "You have already confirmed this hazard.");
+            }
+
+            return (true, autoVerified, null);
+        }
     }
 }
