@@ -7,6 +7,24 @@ namespace KalsadaAlert.Services
 {
     public class HazardService(ApplicationDbContext context)
     {
+        public void RecordStatusTransition(
+            int hazardId,
+            HazardStatus fromStatus,
+            HazardStatus toStatus,
+            string? changedById,
+            string? note,
+            DateTime? changedAt = null)
+        {
+            context.StatusHistories.Add(new StatusHistory
+            {
+                HazardId = hazardId,
+                FromStatus = fromStatus,
+                ToStatus = toStatus,
+                ChangedById = changedById,
+                Note = note,
+                ChangedAt = changedAt ?? DateTime.UtcNow
+            });
+        }
         public async Task<Hazard> CreateHazardAsync(HazardCreateViewModel model, string photoPath, string reporterId)
         {
             var now = DateTime.UtcNow;
@@ -29,17 +47,7 @@ namespace KalsadaAlert.Services
             context.Hazards.Add(hazard);
             await context.SaveChangesAsync();
 
-            var history = new StatusHistory
-            {
-                HazardId = hazard.Id,
-                FromStatus = HazardStatus.Reported,
-                ToStatus = HazardStatus.Reported,
-                ChangedById = reporterId,
-                Note = "Initial report submitted",
-                ChangedAt = now
-            };
-
-            context.StatusHistories.Add(history);
+            RecordStatusTransition(hazard.Id, HazardStatus.Reported, HazardStatus.Reported, reporterId, "Initial report submitted", now);
             await context.SaveChangesAsync();
 
             return hazard;
@@ -62,15 +70,7 @@ namespace KalsadaAlert.Services
             hazard.StaffNote = "Withdrawn by reporter";
             hazard.UpdatedAt = now;
 
-            context.StatusHistories.Add(new StatusHistory
-            {
-                HazardId = hazard.Id,
-                FromStatus = previousStatus,
-                ToStatus = HazardStatus.Rejected,
-                ChangedById = userId,
-                Note = "Withdrawn by reporter",
-                ChangedAt = now
-            });
+            RecordStatusTransition(hazard.Id, previousStatus, HazardStatus.Rejected, userId, "Withdrawn by reporter", now);
 
             await context.SaveChangesAsync();
             return (true, null);
@@ -310,15 +310,7 @@ namespace KalsadaAlert.Services
                 hazard.VerifiedAt = now;
                 hazard.DueAt = now.AddDays(GetTargetRepairDays(hazard.Severity));
 
-                context.StatusHistories.Add(new StatusHistory
-                {
-                    HazardId = hazard.Id,
-                    FromStatus = HazardStatus.Reported,
-                    ToStatus = HazardStatus.Verified,
-                    ChangedById = null,
-                    Note = "Auto-verified by community confirmations",
-                    ChangedAt = now
-                });
+                RecordStatusTransition(hazard.Id, HazardStatus.Reported, HazardStatus.Verified, null, "Auto-verified by community confirmations", now);
 
                 autoVerified = true;
             }
