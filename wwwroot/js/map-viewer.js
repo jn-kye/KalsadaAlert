@@ -42,19 +42,36 @@ function buildPopup(pin) {
     return box;
 }
 
-fetch("/Home/MapPins")
-    .then(res => res.json())
-    .then(pins => {
-        pins.forEach(pin => {
-            const color = severityColors[pin.severity] || "#64748b";
-            L.circleMarker([pin.latitude, pin.longitude], {
-                radius: 9,
-                color: "#ffffff",
-                weight: 2,
-                fillColor: color,
-                fillOpacity: 0.9
-            })
-            .bindPopup(buildPopup(pin))
-            .addTo(map);
+const markersLayer = L.layerGroup().addTo(map);
+const toggleUnverified = document.getElementById("toggleUnverifiedPins");
+
+function loadPins(showUnverified) {
+    fetch(`/Home/MapPins?showUnverified=${showUnverified}`)
+        .then(res => res.json())
+        .then(pins => {
+            markersLayer.clearLayers();
+            pins.forEach(pin => {
+                const color = severityColors[pin.severity] || "#64748b";
+                const isUnverified = pin.status === "Reported";
+
+                L.circleMarker([pin.latitude, pin.longitude], {
+                    radius: 9,
+                    color: isUnverified ? "#0f172a" : "#ffffff",
+                    weight: 2,
+                    dashArray: isUnverified ? "3 3" : null,
+                    fillColor: color,
+                    fillOpacity: isUnverified ? 0.65 : 0.9
+                })
+                    .bindPopup(buildPopup(pin))
+                    .addTo(markersLayer);
+            });
         });
+}
+
+loadPins(false);
+
+if (toggleUnverified) {
+    toggleUnverified.addEventListener("change", function () {
+        loadPins(this.checked);
     });
+}
