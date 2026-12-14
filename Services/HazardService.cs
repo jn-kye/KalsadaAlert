@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace KalsadaAlert.Services
 {
-    public class HazardService(ApplicationDbContext context)
+    public class HazardService(ApplicationDbContext context, NotificationService notificationService)
     {
         public void RecordStatusTransition(
             int hazardId,
@@ -323,6 +323,9 @@ namespace KalsadaAlert.Services
             {
                 return (false, false, "You have already confirmed this hazard.");
             }
+
+            if (autoVerified && hazard.Severity == HazardSeverity.Critical)
+                await notificationService.DispatchCriticalHazardAlertsAsync(hazard);
 
             return (true, autoVerified, null);
         }
