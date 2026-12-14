@@ -27,6 +27,7 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 
 builder.Services.AddScoped<HazardService>();
+builder.Services.AddScoped<NotificationService>();
 builder.Services.AddScoped<FileUploadService>();
 builder.Services.AddControllersWithViews();
 
