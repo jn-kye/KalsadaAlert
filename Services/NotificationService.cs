@@ -1,4 +1,5 @@
 ﻿using KalsadaAlert.Data;
+using KalsadaAlert.Helpers;
 using KalsadaAlert.Models;
 using KalsadaAlert.ViewModels;
 using Microsoft.EntityFrameworkCore;
@@ -83,6 +84,76 @@ namespace KalsadaAlert.Services
             }
 
             return (true, null);
+        }
+
+        public async Task<int> DispatchCriticalHazardAlertsAsync(Hazard hazard)
+        {
+            if (hazard.Severity != HazardSeverity.Critical)
+                return 0;
+
+            var activeSubscriptions = await context.AlertSubscriptions
+                .AsNoTracking()
+                .Where(s => s.IsActive && s.UserId != hazard.ReporterId)
+                .ToListAsync();
+
+            if (activeSubscriptions.Count == 0)
+                return 0;
+
+            var closestMatchByUser = new Dictionary<string, double>();
+            foreach (var sub in activeSubscriptions)
+            {
+                var distance = GeoHelper.DistanceMeters(hazard.Latitude, hazard.Longitude, sub.Latitude, sub.Longitude);
+                if (distance <= sub.RadiusMeters)
+                {
+                    if (!closestMatchByUser.TryGetValue(sub.UserId, out var existingDistance) || distance < existingDistance)
+                        closestMatchByUser[sub.UserId] = distance;
+                }
+            }
+
+            if (closestMatchByUser.Count == 0)
+                return 0;
+
+            var existingUserIds = (await context.AlertNotifications
+                .AsNoTracking()
+                .Where(n => n.HazardId == hazard.Id)
+                .Select(n => n.UserId)
+                .ToListAsync())
+                .ToHashSet();
+
+            var now = DateTime.UtcNow;
+            var typeLabel = HazardDisplayHelper.FormatHazardType(hazard.HazardType);
+            var createdCount = 0;
+
+            foreach (var (userId, distance) in closestMatchByUser)
+            {
+                if (existingUserIds.Contains(userId))
+                    continue;
+
+                var roundedMeters = (int)Math.Round(distance);
+                context.AlertNotifications.Add(new AlertNotification
+                {
+                    HazardId = hazard.Id,
+                    UserId = userId,
+                    Message = $"Critical Hazard Verified within {roundedMeters}m: {typeLabel}",
+                    IsRead = false,
+                    CreatedAt = now
+                });
+                createdCount++;
+            }
+
+            if (createdCount == 0)
+                return 0;
+
+            try
+            {
+                await context.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                return 0;
+            }
+
+            return createdCount;
         }
     }
 }
