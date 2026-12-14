@@ -5,6 +5,10 @@
     ViewData["Title"] = $"{HazardDisplayHelper.FormatHazardType(Model.HazardType)} Details";
 }
 
+@section Styles {
+    <link rel="stylesheet" href="~/css/timeline.css" asp-append-version="true" />
+}
+
 <div class="mb-3">
     <a class="btn btn-sm btn-outline-secondary" asp-controller="Home" asp-action="List">
         &larr; Back to Hazard List
@@ -63,6 +67,54 @@
     </div>
 
     <div class="col-12 col-lg-5">
+        @if (Model.Status == HazardStatus.Repaired)
+        {
+            <div class="alert alert-success d-flex justify-content-between align-items-center shadow-sm mb-4" role="status">
+                <div>
+                    <span class="badge bg-success me-2">Repaired</span>
+                    <span class="fw-semibold">Hazard resolved</span>
+                </div>
+                @if (Model.RepairedAt.HasValue)
+                {
+                    <span class="small">@Model.RepairedAt.Value.ToString("MMM d, yyyy")</span>
+                }
+            </div>
+        }
+        else if ((Model.Status == HazardStatus.Verified || Model.Status == HazardStatus.Forwarded) && Model.DueAt.HasValue)
+        {
+            var remaining = Model.DueAt.Value - DateTime.UtcNow;
+            if (remaining.TotalSeconds < 0)
+            {
+                var overdueSpan = remaining.Duration();
+                var overdueText = overdueSpan.Days > 0
+                    ? $"{overdueSpan.Days}d {overdueSpan.Hours}h past due"
+                    : $"{overdueSpan.Hours}h {overdueSpan.Minutes}m past due";
+                <div class="alert alert-danger d-flex justify-content-between align-items-center shadow-sm mb-4" role="status">
+                    <div>
+                        <span class="badge bg-danger fw-bold me-2">OVERDUE</span>
+                        <span class="fw-semibold">@overdueText</span>
+                    </div>
+                    <span class="small">Due @Model.DueAt.Value.ToString("MMM d")</span>
+                </div>
+            }
+            else
+            {
+                var isUrgent = remaining.TotalHours < 48;
+                var alertClass = isUrgent ? "alert-warning" : "alert-success";
+                var badgeClass = isUrgent ? "bg-warning text-dark" : "bg-success";
+                var countdownText = remaining.Days > 0
+                    ? $"{remaining.Days}d {remaining.Hours}h left"
+                    : $"{remaining.Hours}h {remaining.Minutes}m left";
+                <div class="alert @alertClass d-flex justify-content-between align-items-center shadow-sm mb-4" role="status">
+                    <div>
+                        <span class="badge @badgeClass me-2">@countdownText</span>
+                        <span class="fw-semibold">Repair Target</span>
+                    </div>
+                    <span class="small">Due @Model.DueAt.Value.ToString("MMM d, yyyy")</span>
+                </div>
+            }
+        }
+
         <div class="card shadow-sm mb-4">
             <div class="card-body">
                 <h2 class="h5 mb-3">Report Summary</h2>
@@ -147,8 +199,7 @@
                     </button>
                 }
             </div>
-        </div>
-
+        </div> 
         <div class="card shadow-sm">
             <div class="card-body">
                 <h2 class="h5 mb-3">Status History</h2>
@@ -158,22 +209,32 @@
                 }
                 else
                 {
-                    <ul class="list-group list-group-flush">
+                    <div class="status-timeline">
                         @foreach (var entry in Model.StatusHistory)
                         {
-                            <li class="list-group-item px-0">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <span class="fw-semibold">@entry.ToStatus</span>
-                                    <span class="text-muted small">@entry.ChangedAt.ToString("MMM d, yyyy HH:mm")</span>
+                            var dotClass = entry.ToStatus switch
+                            {
+                                HazardStatus.Repaired => "bg-success",
+                                HazardStatus.Rejected => "bg-danger",
+                                HazardStatus.Forwarded => "bg-info",
+                                HazardStatus.Verified => "bg-primary",
+                                _ => "bg-secondary"
+                            };
+
+                            <div class="timeline-item">
+                                <span class="timeline-dot @dotClass" aria-hidden="true"></span>
+                                <div class="d-flex justify-content-between align-items-center gap-2">
+                                    <span class="badge @HazardDisplayHelper.StatusBadgeClass(entry.ToStatus)">@entry.ToStatus</span>
+                                    <span class="text-muted small">@entry.ChangedAt.ToString("MMM d, yyyy HH:mm") UTC</span>
                                 </div>
-                                <div class="small text-muted">By @entry.ChangedByDisplay</div>
+                                <div class="small text-muted mt-1">By @entry.ChangedByDisplay</div>
                                 @if (!string.IsNullOrWhiteSpace(entry.Note))
                                 {
                                     <div class="small mt-1">@entry.Note</div>
                                 }
-                            </li>
+                            </div>
                         }
-                    </ul>
+                    </div>
                 }
             </div>
         </div>
