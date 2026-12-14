@@ -1,0 +1,185 @@
+@using System.Text.Json
+@model KalsadaAlert.ViewModels.AlertsIndexViewModel
+@{
+    ViewData["Title"] = "My Alerts";
+    var savedPinsJson = JsonSerializer.Serialize(Model.Subscriptions.Select(s => new
+    {
+        label = s.Label,
+        latitude = s.Latitude,
+        longitude = s.Longitude,
+        radiusMeters = s.RadiusMeters
+    }));
+}
+
+@section Styles {
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+          crossorigin="" />
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1">My Alerts</h1>
+        <p class="text-muted small mb-0">Pin up to @Model.MaxPins areas (100m–1000m) to get notified when a Critical road hazard is verified nearby.</p>
+    </div>
+    <span class="badge bg-primary fs-6">
+        @Model.Subscriptions.Count / @Model.MaxPins slots used
+    </span>
+</div>
+
+<div class="row g-4">
+    <div class="col-12 col-lg-7">
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-3">Alert Areas Map</h2>
+                <div id="alertPickerMap" class="border rounded mb-3" style="height: 320px;"></div>
+
+                @if (Model.CanAddMorePins)
+                {
+                    <form asp-controller="Alerts" asp-action="CreatePin" method="post">
+                        <div asp-validation-summary="ModelOnly" class="text-danger small mb-2" role="alert"></div>
+
+                        <div class="mb-3">
+                            <label asp-for="NewPin.Label" class="form-label fw-semibold"></label>
+                            <input asp-for="NewPin.Label" class="form-control" placeholder="e.g. Home, Office, PUP Campus" />
+                            <span asp-validation-for="NewPin.Label" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label asp-for="NewPin.RadiusMeters" class="form-label fw-semibold mb-0"></label>
+                                <span id="radiusDisplay" class="badge bg-danger">@Model.NewPin.RadiusMeters m</span>
+                            </div>
+                            <input asp-for="NewPin.RadiusMeters" type="range" class="form-range" min="100" max="1000" step="50" />
+                            <div class="d-flex justify-content-between small text-muted">
+                                <span>100 m</span>
+                                <span>500 m</span>
+                                <span>1000 m</span>
+                            </div>
+                            <span asp-validation-for="NewPin.RadiusMeters" class="text-danger small"></span>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label asp-for="NewPin.Latitude" class="form-label small text-muted mb-1">Latitude</label>
+                                <input asp-for="NewPin.Latitude" type="number" step="any" class="form-control form-control-sm" placeholder="Click map" readonly />
+                                <span asp-validation-for="NewPin.Latitude" class="text-danger small"></span>
+                            </div>
+                            <div class="col-6">
+                                <label asp-for="NewPin.Longitude" class="form-label small text-muted mb-1">Longitude</label>
+                                <input asp-for="NewPin.Longitude" type="number" step="any" class="form-control form-control-sm" placeholder="Click map" readonly />
+                                <span asp-validation-for="NewPin.Longitude" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100">Save Alert Area</button>
+                    </form>
+                }
+                else
+                {
+                    <div class="alert alert-info mb-0 small" role="alert">
+                        You have reached the maximum of <strong>@Model.MaxPins alert areas</strong>. Delete an existing pin below if you want to add a new location.
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h2 class="h5 mb-3">Saved Alert Pins (@Model.Subscriptions.Count / @Model.MaxPins)</h2>
+
+                @if (!Model.Subscriptions.Any())
+                {
+                    <p class="text-muted small mb-0">No alert areas saved yet. Click anywhere on the map above to add one!</p>
+                }
+                else
+                {
+                    <div class="list-group list-group-flush">
+                        @foreach (var sub in Model.Subscriptions)
+                        {
+                            <div class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2">
+                                <div>
+                                    <div class="fw-semibold">
+                                        @sub.Label
+                                        <span class="badge bg-info text-dark ms-1">@sub.RadiusMeters m</span>
+                                    </div>
+                                    <div class="small text-muted">
+                                        @sub.Latitude.ToString("F5"), @sub.Longitude.ToString("F5")
+                                    </div>
+                                </div>
+                                <form asp-controller="Alerts" asp-action="DeletePin" asp-route-id="@sub.Id" method="post">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"
+                                            onclick="return confirm('Remove this alert area?');">
+                                        Delete
+                                    </button>
+                                </form>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-5">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 mb-0">Notification Inbox</h2>
+                    @if (Model.UnreadCount > 0)
+                    {
+                        <span class="badge bg-danger">@Model.UnreadCount unread</span>
+                    }
+                </div>
+
+                @if (!Model.Notifications.Any())
+                {
+                    <p class="text-muted small mb-0">No alerts yet. You'll be notified here when a Critical hazard is verified inside one of your saved areas.</p>
+                }
+                else
+                {
+                    <div class="list-group list-group-flush">
+                        @foreach (var notif in Model.Notifications)
+                        {
+                            <div class="list-group-item px-2 py-3 rounded mb-2 @(notif.IsRead ? "bg-white" : "bg-light border-start border-4 border-danger")">
+                                <div class="d-flex justify-content-between align-items-start gap-2">
+                                    <div>
+                                        <div class="@(notif.IsRead ? "" : "fw-semibold") small">@notif.Message</div>
+                                        <div class="text-muted small mt-1">@notif.CreatedAt.ToString("MMM d, yyyy HH:mm") UTC</div>
+                                    </div>
+                                    @if (!notif.IsRead)
+                                    {
+                                        <span class="badge bg-danger">New</span>
+                                    }
+                                </div>
+
+                                <div class="d-flex gap-2 mt-2">
+                                    <a asp-controller="Hazards" asp-action="Details" asp-route-id="@notif.HazardId"
+                                       class="btn btn-sm btn-outline-primary">
+                                        View Hazard
+                                    </a>
+                                    @if (!notif.IsRead)
+                                    {
+                                        <form asp-controller="Alerts" asp-action="MarkAsRead" asp-route-id="@notif.Id" method="post">
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary">Mark as Read</button>
+                                        </form>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="application/json" id="existingPinsData">@Html.Raw(savedPinsJson)</script>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+            crossorigin=""></script>
+    <script src="~/js/alert-pins.js" asp-append-version="true"></script>
+}
