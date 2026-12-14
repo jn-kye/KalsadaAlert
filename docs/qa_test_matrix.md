@@ -60,3 +60,16 @@ Comprehensive test matrix covering all functional requirements, security rules, 
 | `TC-MAP-05` | 20m Duplicate Warning Banner | Submit same `HazardType` (`OpenManhole`) within 20m (`14.5979, 121.0108`) | Halts save (`200 OK`); renders *"Similar report found ~Xm away"*, *"View Existing Report"* link, and `ConfirmDuplicateOverride` checkbox | `PASS` |
 | `TC-MAP-06` | Duplicate Override Submission | Submit same `HazardType` within 20m with `ConfirmDuplicateOverride=true` | Bypasses duplicate halt, saves hazard, and redirects (`302`) to `/Hazards/Details/{id}` | `PASS` |
 | `TC-MAP-07` | Different Type at Same Location | Submit different `HazardType` (`BrokenSidewalk`) at `14.5979, 121.0108` | No duplicate warning triggered; saves and redirects (`302`) to `/Hazards/Details/{id}` | `PASS` |
+
+---
+
+## F4: Community Verification, Status History & Repair Countdown
+
+| Test ID | Scenario | Preconditions / Input | Expected Result | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `TC-VER-01` | Visitor Confirm Restriction | Visitor (logged out) views `/Hazards/Details/{id}` | Shows *"Log in to confirm this hazard"* button linking to Login; `POST /Hazards/Confirm/{id}` redirects to Login | `PASS` |
+| `TC-VER-02` | Self-Confirmation Blocked | Reporter (`citizen2@kalsadaalert.local`) views own report `/Hazards/Details/5` | Button displays disabled *"Your Report (Cannot Self-Confirm)"*; `ConfirmAsync` rejects self-confirm | `PASS` |
+| `TC-VER-03` | Community Confirm & Auto-Verify at 3 | `citizen1@kalsadaalert.local` clicks *"I see this too"* on `/Hazards/Details/5` (at 2 confirmations) | Counter becomes `3`, status changes to `Verified`, `VerifiedAt`/`DueAt` set (+7d for High), `StatusHistory` records `System (Auto-Verified)` | `PASS` |
+| `TC-VER-04` | Duplicate Confirmation Blocked | Same user (`citizen1`) reloads `/Hazards/Details/5` or repeats `POST /Hazards/Confirm/5` | Button shows disabled *"Confirmed (✓)"*; duplicate `(HazardId, UserId)` confirmation rejected | `PASS` |
+| `TC-VER-05` | Countdown, Overdue & Repaired Banners | View Details for `/Hazards/Details/1` (Overdue), `/3` (Active), `/6` (Repaired) | `#1` shows red **OVERDUE** banner, `#3` shows remaining days/hours countdown, `#6` shows green **Repaired** banner + vertical `StatusHistory` timeline | `PASS` |
+| `TC-VER-06` | Unverified Reports Toggle (Map & List) | Toggle *"Show Unverified Reports"* on `/` and `/Home/List` (Visitor vs Citizen) | Hidden for visitors; toggling ON/OFF as Citizen dynamically shows/hides `Reported` hazards | `PASS` |
