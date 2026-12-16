@@ -73,3 +73,16 @@ Comprehensive test matrix covering all functional requirements, security rules, 
 | `TC-VER-04` | Duplicate Confirmation Blocked | Same user (`citizen1`) reloads `/Hazards/Details/5` or repeats `POST /Hazards/Confirm/5` | Button shows disabled *"Confirmed (✓)"*; duplicate `(HazardId, UserId)` confirmation rejected | `PASS` |
 | `TC-VER-05` | Countdown, Overdue & Repaired Banners | View Details for `/Hazards/Details/1` (Overdue), `/3` (Active), `/6` (Repaired) | `#1` shows red **OVERDUE** banner, `#3` shows remaining days/hours countdown, `#6` shows green **Repaired** banner + vertical `StatusHistory` timeline | `PASS` |
 | `TC-VER-06` | Unverified Reports Toggle (Map & List) | Toggle *"Show Unverified Reports"* on `/` and `/Home/List` (Visitor vs Citizen) | Hidden for visitors; toggling ON/OFF as Citizen dynamically shows/hides `Reported` hazards | `PASS` |
+
+---
+
+## F5: In-App Critical Hazard Notifications & Alert Pins
+
+| Test ID | Scenario | Preconditions / Input | Expected Result | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `TC-NOTIF-01` | Create Alert Pin & Radius Slider | Citizen visits `/Alerts`, clicks map, drags radius slider (`100m–1000m`), enters label, clicks Save | Circle resizes dynamically on map; pin saves, refreshes list, and shows `1 / 3 slots used` | `PASS` |
+| `TC-NOTIF-02` | Alert Pin Limit (Max 3) | Citizen saves 3 alert pins | Slots show `3 / 3 slots used`; form is replaced with max-limit notice (and `NotificationService` rejects a 4th pin) | `PASS` |
+| `TC-NOTIF-03` | Delete Alert Pin | Citizen clicks **Delete** on a saved pin and confirms | Pin is removed from list and map; slot count decrements (`2 / 3 slots used`) | `PASS` |
+| `TC-NOTIF-04` | Critical Hazard Alert Dispatch & Badge | Citizen1 has active pin within range of a `Critical` `Reported` hazard; 2 other citizens confirm it (`citizen2` + `citizen3` -> `Verified`) | `AlertNotification` created for Citizen1 (*"Critical Hazard Verified within Xm..."*); navbar `#unread-alerts-badge` displays `1` | `PASS` |
+| `TC-NOTIF-05` | Non-Critical Hazard Suppression | Non-Critical (`High`/`Medium`/`Low`) hazard within pin range auto-verifies to `Verified` | Zero `AlertNotification` records created for subscribers | `PASS` |
+| `TC-NOTIF-06` | Mark Notification As Read | Citizen1 opens `/Alerts` and clicks **Mark as Read** on unread notification | Unread highlight & `New` badge clear smoothly; `/Alerts/UnreadCount` and navbar badge drop to `0` | `PASS` |
