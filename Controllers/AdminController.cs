@@ -1,14 +1,19 @@
 using KalsadaAlert.Data;
 using KalsadaAlert.Models;
+using KalsadaAlert.Services;
 using KalsadaAlert.ViewModels;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace KalsadaAlert.Controllers;
 
 [Authorize(Roles = "Admin")]
-public class AdminController(ApplicationDbContext context) : Controller
+public class AdminController(
+    ApplicationDbContext context,
+    HazardService hazardService,
+    UserManager<ApplicationUser> userManager) : Controller
 {
     [HttpGet]
     public IActionResult Index() => RedirectToAction(nameof(Dashboard));
@@ -113,5 +118,73 @@ public class AdminController(ApplicationDbContext context) : Controller
             .ToListAsync();
 
         return View(logs);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Approve(int id)
+    {
+        var adminUserId = userManager.GetUserId(User);
+        if (string.IsNullOrEmpty(adminUserId))
+            return Challenge();
+
+        var (success, errorMessage) = await hazardService.ApproveHazardAsync(id, adminUserId);
+        if (success)
+            TempData["SuccessMessage"] = $"Hazard #{id} approved and marked as Verified.";
+        else
+            TempData["ErrorMessage"] = errorMessage ?? "Unable to approve hazard.";
+
+        return RedirectToAction(nameof(Dashboard));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Reject(int id, string? reason)
+    {
+        var adminUserId = userManager.GetUserId(User);
+        if (string.IsNullOrEmpty(adminUserId))
+            return Challenge();
+
+        var (success, errorMessage) = await hazardService.RejectHazardAsync(id, adminUserId, reason);
+        if (success)
+            TempData["SuccessMessage"] = $"Hazard #{id} rejected.";
+        else
+            TempData["ErrorMessage"] = errorMessage ?? "Unable to reject hazard.";
+
+        return RedirectToAction(nameof(Dashboard));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Forward(int id, string? office, string? note = null)
+    {
+        var adminUserId = userManager.GetUserId(User);
+        if (string.IsNullOrEmpty(adminUserId))
+            return Challenge();
+
+        var (success, errorMessage) = await hazardService.ForwardHazardAsync(id, adminUserId, office, note);
+        if (success)
+            TempData["SuccessMessage"] = $"Hazard #{id} forwarded to {office?.Trim()}.";
+        else
+            TempData["ErrorMessage"] = errorMessage ?? "Unable to forward hazard.";
+
+        return RedirectToAction(nameof(Dashboard));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> MarkRepaired(int id, string? note = null)
+    {
+        var adminUserId = userManager.GetUserId(User);
+        if (string.IsNullOrEmpty(adminUserId))
+            return Challenge();
+
+        var (success, errorMessage) = await hazardService.MarkRepairedAsync(id, adminUserId, note);
+        if (success)
+            TempData["SuccessMessage"] = $"Hazard #{id} marked as Repaired.";
+        else
+            TempData["ErrorMessage"] = errorMessage ?? "Unable to mark hazard as repaired.";
+
+        return RedirectToAction(nameof(Dashboard));
     }
 }

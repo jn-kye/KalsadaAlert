@@ -329,5 +329,128 @@ namespace KalsadaAlert.Services
 
             return (true, autoVerified, null);
         }
+
+        public static readonly IReadOnlyList<string> AllowedResponsibleOffices =
+        [
+            "Barangay Hall",
+            "City Engineering Office",
+            "DPWH"
+        ];
+
+        public async Task<(bool Success, string? ErrorMessage)> ApproveHazardAsync(int hazardId, string adminUserId)
+        {
+            var hazard = await context.Hazards.FindAsync(hazardId);
+            if (hazard is null)
+                return (false, "Hazard report not found.");
+
+            if (hazard.Status != HazardStatus.Reported)
+                return (false, "Only Reported hazards can be approved.");
+
+            var now = DateTime.UtcNow;
+            hazard.Status = HazardStatus.Verified;
+            hazard.VerifiedAt = now;
+            hazard.DueAt = now.AddDays(GetTargetRepairDays(hazard.Severity));
+            hazard.UpdatedAt = now;
+
+            RecordStatusTransition(hazard.Id, HazardStatus.Reported, HazardStatus.Verified, adminUserId, "Approved by admin", now);
+            await context.SaveChangesAsync();
+
+            if (hazard.Severity == HazardSeverity.Critical)
+                await notificationService.DispatchCriticalHazardAlertsAsync(hazard);
+
+            return (true, null);
+        }
+
+        public async Task<(bool Success, string? ErrorMessage)> RejectHazardAsync(int hazardId, string adminUserId, string? reason)
+        {
+            if (string.IsNullOrWhiteSpace(reason))
+                return (false, "A rejection reason is required.");
+
+            var hazard = await context.Hazards.FindAsync(hazardId);
+            if (hazard is null)
+                return (false, "Hazard report not found.");
+
+            if (hazard.Status == HazardStatus.Repaired)
+                return (false, "Cannot reject a hazard that has already been marked as Repaired.");
+
+            if (hazard.Status == HazardStatus.Rejected)
+                return (false, "Hazard report is already Rejected.");
+
+            var now = DateTime.UtcNow;
+            var previousStatus = hazard.Status;
+            var trimmedReason = reason.Trim();
+
+            hazard.Status = HazardStatus.Rejected;
+            hazard.StaffNote = trimmedReason;
+            hazard.UpdatedAt = now;
+
+            RecordStatusTransition(hazard.Id, previousStatus, HazardStatus.Rejected, adminUserId, trimmedReason, now);
+            await context.SaveChangesAsync();
+
+            return (true, null);
+        }
+
+        public async Task<(bool Success, string? ErrorMessage)> ForwardHazardAsync(int hazardId, string adminUserId, string? office, string? note = null)
+        {
+            var trimmedOffice = office?.Trim();
+            var canonicalOffice = AllowedResponsibleOffices.FirstOrDefault(
+                o => string.Equals(o, trimmedOffice, StringComparison.OrdinalIgnoreCase));
+
+            if (canonicalOffice is null)
+                return (false, "Responsible office must be Barangay Hall, City Engineering Office, or DPWH.");
+
+            var hazard = await context.Hazards.FindAsync(hazardId);
+            if (hazard is null)
+                return (false, "Hazard report not found.");
+
+            if (hazard.Status != HazardStatus.Verified && hazard.Status != HazardStatus.Forwarded)
+                return (false, "Only Verified or Forwarded hazards can be forwarded to an office.");
+
+            var now = DateTime.UtcNow;
+            var previousStatus = hazard.Status;
+
+            hazard.Status = HazardStatus.Forwarded;
+            hazard.ResponsibleOffice = canonicalOffice;
+            hazard.UpdatedAt = now;
+
+            var trimmedNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+            if (trimmedNote is not null)
+                hazard.StaffNote = trimmedNote;
+
+            var historyNote = trimmedNote is null
+                ? $"Forwarded to {canonicalOffice}"
+                : $"Forwarded to {canonicalOffice}: {trimmedNote}";
+
+            RecordStatusTransition(hazard.Id, previousStatus, HazardStatus.Forwarded, adminUserId, historyNote, now);
+            await context.SaveChangesAsync();
+
+            return (true, null);
+        }
+
+        public async Task<(bool Success, string? ErrorMessage)> MarkRepairedAsync(int hazardId, string adminUserId, string? note = null)
+        {
+            var hazard = await context.Hazards.FindAsync(hazardId);
+            if (hazard is null)
+                return (false, "Hazard report not found.");
+
+            if (hazard.Status != HazardStatus.Verified && hazard.Status != HazardStatus.Forwarded)
+                return (false, "Only Verified or Forwarded hazards can be marked as Repaired.");
+
+            var now = DateTime.UtcNow;
+            var previousStatus = hazard.Status;
+            var trimmedNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+
+            hazard.Status = HazardStatus.Repaired;
+            hazard.RepairedAt = now;
+            hazard.UpdatedAt = now;
+
+            if (trimmedNote is not null)
+                hazard.StaffNote = trimmedNote;
+
+            RecordStatusTransition(hazard.Id, previousStatus, HazardStatus.Repaired, adminUserId, trimmedNote ?? "Marked as repaired by admin", now);
+            await context.SaveChangesAsync();
+
+            return (true, null);
+        }
     }
 }
