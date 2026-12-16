@@ -1,0 +1,63 @@
+@using KalsadaAlert.Helpers
+@model List<KalsadaAlert.ViewModels.AdminNotificationLogItemViewModel>
+@{
+    ViewData["Title"] = "Admin Notification Log";
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Notification Log</h1>
+        <p class="text-muted mb-0">All dispatched in-app hazard alerts.</p>
+    </div>
+    <a asp-controller="Admin" asp-action="Dashboard" class="btn btn-outline-secondary">Back to Dashboard</a>
+</div>
+
+<div class="card shadow-sm">
+    @if (!Model.Any())
+    {
+        <div class="card-body text-center py-5">
+            <h2 class="h6 mb-2">No notifications dispatched</h2>
+            <p class="text-muted small mb-0">Critical hazard verification alerts will appear here.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover admin-table mb-0">
+                <thead>
+                    <tr>
+                        <th>ID</th><th>Hazard</th><th>Recipient</th><th>Message</th>
+                        <th>Status</th><th>Dispatched</th><th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var notification in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold">#@notification.Id</td>
+                            <td>
+                                <div class="fw-semibold">@HazardDisplayHelper.FormatHazardType(notification.HazardType)</div>
+                                @if (!string.IsNullOrWhiteSpace(notification.LocationNote))
+                                {
+                                    <div class="text-muted small">@notification.LocationNote</div>
+                                }
+                            </td>
+                            <td>@notification.RecipientDisplay</td>
+                            <td style="min-width: 220px;">@notification.Message</td>
+                            <td>
+                                <span class="badge @(notification.IsRead ? "bg-secondary" : "bg-danger")">
+                                    @(notification.IsRead ? "Read" : "Unread")
+                                </span>
+                            </td>
+                            <td class="text-nowrap small">@notification.CreatedAt.ToLocalTime().ToString("MMM d, yyyy HH:mm")</td>
+                            <td>
+                                <a asp-controller="Hazards" asp-action="Details" asp-route-id="@notification.HazardId"
+                                   class="btn btn-sm btn-outline-primary">View Hazard</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

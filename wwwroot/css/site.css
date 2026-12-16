@@ -62,3 +62,35 @@
   object-fit: cover;
   border-radius: 0.25rem;
 }
+
+/* Admin dashboard */
+.admin-kpi-card {
+  border: 0;
+  border-top: 4px solid transparent;
+  box-shadow: 0 0.25rem 0.75rem rgba(15, 23, 42, 0.08);
+}
+.admin-kpi-card.reported { border-top-color: #64748b; }
+.admin-kpi-card.verified { border-top-color: #2563eb; }
+.admin-kpi-card.forwarded { border-top-color: #0891b2; }
+.admin-kpi-card.overdue { border-top-color: #dc2626; }
+.admin-kpi-card.repaired { border-top-color: #16a34a; }
+.admin-kpi-card .kpi-value {
+  font-size: 2rem;
+  line-height: 1;
+  font-weight: 700;
+}
+.admin-table th {
+  white-space: nowrap;
+  background: #f8fafc;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.admin-table td { vertical-align: middle; }
+
+@media (max-width: 575.98px) {
+  .admin-kpi-card .kpi-value { font-size: 1.6rem; }
+  .admin-action-buttons,
+  .admin-action-buttons .btn,
+  .admin-action-buttons form { width: 100%; }
+}
