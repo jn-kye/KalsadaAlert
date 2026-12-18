@@ -5,6 +5,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>aspnet-KalsadaAlert-3dfb6e23-52a0-4397-8fea-7c082cfd1f29</UserSecretsId>
+    <DefaultItemExcludes>$(DefaultItemExcludes);KalsadaAlert.Tests/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
