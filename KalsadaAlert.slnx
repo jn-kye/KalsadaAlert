@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="KalsadaAlert.csproj" />
+  <Project Path="KalsadaAlert.Tests/KalsadaAlert.Tests.csproj" />
 </Solution>
