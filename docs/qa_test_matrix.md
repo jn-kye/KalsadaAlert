@@ -17,8 +17,8 @@ Comprehensive test matrix covering all functional requirements, security rules, 
 | `TC-AUTH-01` | Registration without Data Privacy Consent | Checkbox unchecked, valid email & password | Form submission is blocked; client-side/server error prompts user to accept privacy consent | `PASS` |
 | `TC-AUTH-02` | Successful Citizen Registration | Checkbox checked, valid email, password, optional DisplayName | Account created, default role `Citizen` assigned, redirected to home page logged in | `PASS` |
 | `TC-AUTH-03` | Visitor Access Restriction | Visitor (not logged in) navigates to `/Hazards/Create` or `/Alerts` | Redirected to `/Identity/Account/Login` with return URL | `PASS` |
-| `TC-AUTH-04` | Citizen Admin Access Restriction | Logged-in user with `Citizen` role tries to access `/Admin` | Returns `403 Forbidden` / Access Denied | `PENDING` |
-| `TC-AUTH-05` | Admin Access | User logged in with `Admin` role navigates to `/Admin` | Successfully loads Admin Dashboard | `PENDING` |
+| `TC-AUTH-04` | Citizen Admin Access Restriction | Logged-in user with `Citizen` role tries to access `/Admin` | Returns `403 Forbidden` / Access Denied | `PASS` |
+| `TC-AUTH-05` | Admin Access | User logged in with `Admin` role navigates to `/Admin` | Successfully loads Admin Dashboard | `PASS` |
 
 ---
 
@@ -86,3 +86,16 @@ Comprehensive test matrix covering all functional requirements, security rules, 
 | `TC-NOTIF-04` | Critical Hazard Alert Dispatch & Badge | Citizen1 has active pin within range of a `Critical` `Reported` hazard; 2 other citizens confirm it (`citizen2` + `citizen3` -> `Verified`) | `AlertNotification` created for Citizen1 (*"Critical Hazard Verified within Xm..."*); navbar `#unread-alerts-badge` displays `1` | `PASS` |
 | `TC-NOTIF-05` | Non-Critical Hazard Suppression | Non-Critical (`High`/`Medium`/`Low`) hazard within pin range auto-verifies to `Verified` | Zero `AlertNotification` records created for subscribers | `PASS` |
 | `TC-NOTIF-06` | Mark Notification As Read | Citizen1 opens `/Alerts` and clicks **Mark as Read** on unread notification | Unread highlight & `New` badge clear smoothly; `/Alerts/UnreadCount` and navbar badge drop to `0` | `PASS` |
+
+---
+
+## F6: Admin Dashboard, Workflow Transitions & Notification Audit Log
+
+| Test ID | Scenario | Preconditions / Input | Expected Result | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| `TC-ADM-01` | Admin KPI Counters & Filters | Admin opens `/Admin/Dashboard` and applies Status, Severity, and `Only overdue hazards` filters | KPI cards (`Reported`, `Verified`, `Forwarded`, `Overdue`, `Repaired`) match database counts; filters narrow table accurately | `PASS` |
+| `TC-ADM-02` | Admin Approve & Critical Dispatch | Admin clicks **Approve** on a `Reported` hazard (including a `Critical` one near a subscriber pin) | Status becomes `Verified`, `VerifiedAt`/`DueAt` set, `StatusHistory` logs `"Approved by admin"`, and `Critical` triggers alert dispatch | `PASS` |
+| `TC-ADM-03` | Admin Reject (Reason Required & Guard) | Submit empty rejection reason; submit valid reason; attempt to reject a `Repaired` hazard | Empty reason blocked; valid reason sets `Rejected` + `StaffNote` + `StatusHistory`; rejecting a `Repaired` hazard is blocked | `PASS` |
+| `TC-ADM-04` | Admin Forward to LGU Office | Forward a `Verified` hazard to `DPWH` (and test invalid office name) | Invalid office rejected; valid office updates status to `Forwarded`, sets `ResponsibleOffice`, and logs `StatusHistory` | `PASS` |
+| `TC-ADM-05` | Admin Mark Repaired (Stops Countdown) | Mark a `Verified`/`Forwarded` hazard as `Repaired` with completion note | Status becomes `Repaired`, `RepairedAt` set, overdue/countdown stops, `StatusHistory` logs completion note | `PASS` |
+| `TC-ADM-06` | Admin Notification Audit Log | Admin opens `/Admin/Notifications` after alerts are dispatched | Displays dispatched alerts with recipient display name (no email), message, Read/Unread badge, and `View Hazard` link | `PASS` |
