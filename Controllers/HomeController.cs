@@ -24,18 +24,23 @@ public class HomeController(HazardService hazardService) : Controller
         string? searchQuery = null,
         string sortBy = "newest",
         bool showUnverified = false,
+        bool onlyOverdue = false,
         int page = 1,
         int? currentPage = null)
     {
-        var includeUnverified = showUnverified && (User.Identity?.IsAuthenticated ?? false);
+        var resolvedStatus = status ?? selectedStatus;
+        var isAuthenticated = User.Identity?.IsAuthenticated ?? false;
+        var includeUnverified = isAuthenticated && (showUnverified || resolvedStatus == HazardStatus.Reported);
+
         var model = await hazardService.GetPagedHazardsAsync(
             type: type ?? selectedType,
             severity: severity ?? selectedSeverity,
-            status: status ?? selectedStatus,
+            status: resolvedStatus,
             search: search ?? searchQuery,
             sortBy: sortBy,
             showUnverified: includeUnverified,
-            page: currentPage ?? page);
+            page: currentPage ?? page,
+            onlyOverdue: onlyOverdue);
 
         return View(model);
     }

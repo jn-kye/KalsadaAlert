@@ -74,6 +74,10 @@
             {
                 <input type="hidden" name="search" value="@Model.SearchQuery" />
             }
+            @if (Model.OnlyOverdue)
+            {
+                <input type="hidden" name="onlyOverdue" value="true" />
+            }
             <a class="ka-btn-quiet py-1 px-3" asp-controller="Home" asp-action="List">Reset</a>
             <button type="submit" class="ka-btn-red py-1 px-3">Apply</button>
         </div>
@@ -157,6 +161,7 @@ else
                    asp-route-search="@Model.SearchQuery"
                    asp-route-sortBy="@Model.SortBy"
                    asp-route-showUnverified="@Model.ShowUnverified"
+                   asp-route-onlyOverdue="@Model.OnlyOverdue"
                    asp-route-page="@(Model.CurrentPage - 1)">Previous</a>
             }
 
@@ -170,6 +175,7 @@ else
                    asp-route-search="@Model.SearchQuery"
                    asp-route-sortBy="@Model.SortBy"
                    asp-route-showUnverified="@Model.ShowUnverified"
+                   asp-route-onlyOverdue="@Model.OnlyOverdue"
                    asp-route-page="@p">@p</a>
             }
 
@@ -183,6 +189,7 @@ else
                    asp-route-search="@Model.SearchQuery"
                    asp-route-sortBy="@Model.SortBy"
                    asp-route-showUnverified="@Model.ShowUnverified"
+                   asp-route-onlyOverdue="@Model.OnlyOverdue"
                    asp-route-page="@(Model.CurrentPage + 1)">Next</a>
             }
         </nav>

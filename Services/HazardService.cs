@@ -84,20 +84,44 @@ namespace KalsadaAlert.Services
             string sortBy = "newest",
             bool showUnverified = false,
             int page = 1,
-            int pageSize = 10)
+            int pageSize = 10,
+            bool onlyOverdue = false)
         {
             if (page < 1)
                 page = 1;
 
+            var nowUtc = DateTime.UtcNow;
             IQueryable<Hazard> query = context.Hazards.AsNoTracking().Where(h => h.Status != HazardStatus.Rejected);
 
-            if (!showUnverified) query = query.Where(h => h.Status != HazardStatus.Reported);
+            if (onlyOverdue)
+            {
+                query = query.Where(h =>
+                    (h.Status == HazardStatus.Verified || h.Status == HazardStatus.Forwarded) &&
+                    h.DueAt.HasValue &&
+                    h.DueAt.Value < nowUtc);
+            }
+            else if (status.HasValue)
+            {
+                if (status.Value == HazardStatus.Reported && !showUnverified)
+                {
+                    query = query.Where(h => false);
+                }
+                else
+                {
+                    query = query.Where(h => h.Status == status.Value);
+                }
+            }
+            else
+            {
+                // Default "Active" view: Verified + Forwarded (+ Reported if showUnverified is enabled), never Repaired
+                query = showUnverified
+                    ? query.Where(h => h.Status == HazardStatus.Verified || h.Status == HazardStatus.Forwarded || h.Status == HazardStatus.Reported)
+                    : query.Where(h => h.Status == HazardStatus.Verified || h.Status == HazardStatus.Forwarded);
+            }
 
             if (type.HasValue) query = query.Where(h => h.HazardType == type.Value);
 
             if (severity.HasValue) query = query.Where(h => h.Severity == severity.Value);
-
-            if (status.HasValue) query = query.Where(h => h.Status == status.Value);
 
             if (!string.IsNullOrWhiteSpace(search))
             {
@@ -131,6 +155,7 @@ namespace KalsadaAlert.Services
                 SearchQuery = search,
                 SortBy = sortBy,
                 ShowUnverified = showUnverified,
+                OnlyOverdue = onlyOverdue,
                 CurrentPage = page,
                 PageSize = pageSize,
                 TotalCount = totalCount,
