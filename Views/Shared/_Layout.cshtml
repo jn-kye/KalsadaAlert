@@ -23,9 +23,10 @@
 
     var qSeverity = Context.Request.Query["severity"].ToString();
     var qStatus = Context.Request.Query["status"].ToString();
-    bool isCriticalFilter = isListPage && string.Equals(qSeverity, "Critical", StringComparison.OrdinalIgnoreCase);
-    bool isOverdueFilter = isListPage && string.Equals(qStatus, "Verified", StringComparison.OrdinalIgnoreCase) && !isCriticalFilter;
-    bool isRepairedFilter = isListPage && string.Equals(qStatus, "Repaired", StringComparison.OrdinalIgnoreCase) && !isCriticalFilter;
+    var qOverdue = Context.Request.Query["onlyOverdue"].ToString();
+    bool isOverdueFilter = isListPage && string.Equals(qOverdue, "true", StringComparison.OrdinalIgnoreCase);
+    bool isCriticalFilter = isListPage && !isOverdueFilter && string.Equals(qSeverity, "Critical", StringComparison.OrdinalIgnoreCase);
+    bool isRepairedFilter = isListPage && !isOverdueFilter && !isCriticalFilter && string.Equals(qStatus, "Repaired", StringComparison.OrdinalIgnoreCase);
     bool isActiveFilter = isListPage && !isCriticalFilter && !isOverdueFilter && !isRepairedFilter;
 
     List<AlertSubscription> sidebarAlerts = new();
@@ -176,7 +177,7 @@
                                 <span class="ka-rail-label">Critical</span>
                             </a>
 
-                            <a class="ka-rail-btn @(isOverdueFilter ? "active" : "")" asp-area="" asp-controller="Home" asp-action="List" asp-route-status="Verified" title="Overdue Hazards">
+                            <a class="ka-rail-btn @(isOverdueFilter ? "active" : "")" asp-area="" asp-controller="Home" asp-action="List" asp-route-onlyOverdue="true" title="Overdue Hazards">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="8" /><path d="M12 8v4l2.5 2" /></svg>
                                 <span class="ka-rail-label">Overdue</span>
                             </a>

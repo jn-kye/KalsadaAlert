@@ -10,6 +10,7 @@ namespace KalsadaAlert.ViewModels
         public string? SearchQuery { get; set; }
         public string SortBy { get; set; } = "newest";
         public bool ShowUnverified { get; set; }
+        public bool OnlyOverdue { get; set; }
 
         public int CurrentPage { get; set; } = 1;
         public int PageSize { get; set; } = 10;
