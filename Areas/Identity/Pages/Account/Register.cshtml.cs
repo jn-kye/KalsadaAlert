@@ -30,7 +30,7 @@ namespace KalsadaAlert.Areas.Identity.Pages.Account
         public class InputModel
         {
             [Required]
-            [EmailAddress]
+            [EmailAddress(ErrorMessage = "Invalid email address.")]
             [Display(Name = "Email")]
             public string Email { get; set; } = string.Empty;
             [StringLength(50, ErrorMessage = "Display name cannot exceed 50 characters.")]

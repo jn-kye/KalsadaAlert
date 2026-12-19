@@ -257,7 +257,10 @@ namespace KalsadaAlert.Services
                 Severity = h.Severity.ToString(),
                 Status = h.Status.ToString(),
                 PhotoPath = h.PhotoPath,
-                LocationNote = h.LocationNote
+                LocationNote = h.LocationNote,
+                Description = h.Description,
+                ConfirmationCount = h.ConfirmationCount,
+                DueAt = h.DueAt
             }).ToListAsync();
 
             return hazard;

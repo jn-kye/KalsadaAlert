@@ -12,12 +12,22 @@ document.addEventListener('DOMContentLoaded', function () {
     const defaultLat = 14.5979;
     const defaultLng = 121.0108;
 
-    const map = L.map('alertPickerMap').setView([defaultLat, defaultLng], 15);
+    const map = L.map('alertPickerMap', { zoomControl: false }).setView([defaultLat, defaultLng], 15);
+    L.control.zoom({ position: 'topright' }).addTo(map);
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '&copy; OpenStreetMap contributors'
     }).addTo(map);
+
+    function createRedDotIcon() {
+        return L.divIcon({
+            className: 'ka-pin-divicon',
+            html: '<div class="ka-alert-center-dot"></div>',
+            iconSize: [14, 14],
+            iconAnchor: [7, 7]
+        });
+    }
 
     const existingDataEl = document.getElementById('existingPinsData');
     if (existingDataEl) {
@@ -26,11 +36,16 @@ document.addEventListener('DOMContentLoaded', function () {
             savedPins.forEach(pin => {
                 L.circle([pin.latitude, pin.longitude], {
                     radius: pin.radiusMeters,
-                    color: '#0d6efd',
-                    fillColor: '#0d6efd',
+                    color: '#E61E3C',
+                    fillColor: '#E61E3C',
                     fillOpacity: 0.12,
                     weight: 1.5
                 }).bindPopup(`<strong>${pin.label}</strong><br>${pin.radiusMeters} m radius`).addTo(map);
+
+                L.marker([pin.latitude, pin.longitude], {
+                    icon: createRedDotIcon(),
+                    interactive: false
+                }).addTo(map);
             });
         } catch (e) {
             console.error('Could not parse saved alert pins:', e);
@@ -44,6 +59,15 @@ document.addEventListener('DOMContentLoaded', function () {
         return radiusSlider ? (parseInt(radiusSlider.value, 10) || 500) : 500;
     }
 
+    function updateSliderTrack() {
+        if (!radiusSlider) return;
+        const min = parseFloat(radiusSlider.min) || 100;
+        const max = parseFloat(radiusSlider.max) || 1000;
+        const val = parseFloat(radiusSlider.value) || 500;
+        const pct = ((val - min) / (max - min)) * 100;
+        radiusSlider.style.background = `linear-gradient(to right, #E61E3C 0%, #E61E3C ${pct}%, #E5E7EB ${pct}%, #E5E7EB 100%)`;
+    }
+
     function setAlertCenter(lat, lng) {
         if (!latInput || !lngInput) {
             return;
@@ -52,11 +76,16 @@ document.addEventListener('DOMContentLoaded', function () {
         const radius = getRadius();
         latInput.value = lat.toFixed(6);
         lngInput.value = lng.toFixed(6);
+        latInput.dispatchEvent(new Event('change', { bubbles: true }));
+        lngInput.dispatchEvent(new Event('change', { bubbles: true }));
 
         if (marker) {
             marker.setLatLng([lat, lng]);
         } else {
-            marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+            marker = L.marker([lat, lng], {
+                draggable: true,
+                icon: createRedDotIcon()
+            }).addTo(map);
             marker.on('dragend', function (e) {
                 const pos = e.target.getLatLng();
                 setAlertCenter(pos.lat, pos.lng);
@@ -69,10 +98,10 @@ document.addEventListener('DOMContentLoaded', function () {
         } else {
             previewCircle = L.circle([lat, lng], {
                 radius: radius,
-                color: '#dc3545',
-                fillColor: '#dc3545',
-                fillOpacity: 0.2,
-                weight: 2
+                color: '#E61E3C',
+                fillColor: '#E61E3C',
+                fillOpacity: 0.16,
+                weight: 1.5
             }).addTo(map);
         }
     }
@@ -92,9 +121,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (radiusSlider && radiusLabel) {
         radiusLabel.textContent = `${getRadius()} m`;
+        updateSliderTrack();
         radiusSlider.addEventListener('input', function () {
             const radius = getRadius();
             radiusLabel.textContent = `${radius} m`;
+            updateSliderTrack();
             if (previewCircle) {
                 previewCircle.setRadius(radius);
             }

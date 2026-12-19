@@ -120,6 +120,22 @@ public class AdminController(
         return View(logs);
     }
 
+    [HttpGet]
+    public async Task<IActionResult> OpenNotification(int id)
+    {
+        var notification = await context.AlertNotifications.FindAsync(id);
+        if (notification is null)
+            return RedirectToAction(nameof(Notifications));
+
+        if (!notification.IsRead)
+        {
+            notification.IsRead = true;
+            await context.SaveChangesAsync();
+        }
+
+        return RedirectToAction("Details", "Hazards", new { id = notification.HazardId });
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Approve(int id)

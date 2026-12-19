@@ -2,57 +2,69 @@
 @model List<KalsadaAlert.ViewModels.AdminNotificationLogItemViewModel>
 @{
     ViewData["Title"] = "Admin Notification Log";
+    var unreadCount = Model.Count(n => !n.IsRead);
 }
 
-<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+<div class="ka-stage-header">
     <div>
-        <h1 class="h3 mb-1">Notification Log</h1>
-        <p class="text-muted mb-0">All dispatched in-app hazard alerts.</p>
+        <h1 class="ka-stage-title">Notification Log</h1>
+        <p class="ka-stage-sub">All dispatched Critical hazard alerts</p>
     </div>
-    <a asp-controller="Admin" asp-action="Dashboard" class="btn btn-outline-secondary">Back to Dashboard</a>
+    <a asp-controller="Admin" asp-action="Dashboard" class="ka-btn-quiet">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" /></svg>
+        <span>Back to Dashboard</span>
+    </a>
 </div>
 
-<div class="card shadow-sm">
+<div class="ka-table-card flex-grow-1">
+    <div class="ka-table-card-head">
+        <h2 class="mb-0 fw-bold" style="font-size:14.5px;color:#000;">Dispatched Alerts</h2>
+        <span class="small" style="color:#6B7280;font-size:12px;">@Model.Count notification@(Model.Count == 1 ? "" : "s") &middot; @unreadCount unread</span>
+    </div>
+
     @if (!Model.Any())
     {
-        <div class="card-body text-center py-5">
-            <h2 class="h6 mb-2">No notifications dispatched</h2>
-            <p class="text-muted small mb-0">Critical hazard verification alerts will appear here.</p>
+        <div class="p-5 text-center">
+            <p class="fw-semibold mb-1">No notifications dispatched yet</p>
+            <p class="small mb-0" style="color:#6B7280;">Critical hazard verification alerts will appear here.</p>
         </div>
     }
     else
     {
         <div class="table-responsive">
-            <table class="table table-hover admin-table mb-0">
+            <table class="table table-hover align-middle admin-table mb-0">
                 <thead>
                     <tr>
-                        <th>ID</th><th>Hazard</th><th>Recipient</th><th>Message</th>
-                        <th>Status</th><th>Dispatched</th><th></th>
+                        <th style="padding-left:20px;width:64px;">ID</th>
+                        <th style="min-width:210px;">Hazard</th>
+                        <th style="min-width:160px;">Recipient</th>
+                        <th>Message</th>
+                        <th style="padding-right:20px;width:190px;">Dispatched</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (var notification in Model)
                     {
-                        <tr>
-                            <td class="fw-semibold">#@notification.Id</td>
+                        var isUnread = !notification.IsRead;
+                        var textWeight = isUnread ? "fw-bold" : "fw-normal";
+                        var textColor = isUnread ? "#000000" : "#4B5563";
+                        <tr class="@(isUnread ? "ka-row-unread" : "")"
+                            data-row-href="@Url.Action("OpenNotification", "Admin", new { id = notification.Id })"
+                            style="cursor:pointer;">
+                            <td class="@textWeight" style="padding-left:17px;color:@textColor;">
+                                @notification.Id
+                            </td>
                             <td>
-                                <div class="fw-semibold">@HazardDisplayHelper.FormatHazardType(notification.HazardType)</div>
+                                <div class="@textWeight" style="color:@textColor;">@HazardDisplayHelper.FormatHazardType(notification.HazardType)</div>
                                 @if (!string.IsNullOrWhiteSpace(notification.LocationNote))
                                 {
-                                    <div class="text-muted small">@notification.LocationNote</div>
+                                    <div class="small fw-normal" style="color:#6B7280;font-size:11.5px;">@notification.LocationNote</div>
                                 }
                             </td>
-                            <td>@notification.RecipientDisplay</td>
-                            <td style="min-width: 220px;">@notification.Message</td>
-                            <td>
-                                <span class="badge @(notification.IsRead ? "bg-secondary" : "bg-danger")">
-                                    @(notification.IsRead ? "Read" : "Unread")
-                                </span>
-                            </td>
-                            <td class="text-nowrap small">@notification.CreatedAt.ToLocalTime().ToString("MMM d, yyyy HH:mm")</td>
-                            <td>
-                                <a asp-controller="Hazards" asp-action="Details" asp-route-id="@notification.HazardId"
-                                   class="btn btn-sm btn-outline-primary">View Hazard</a>
+                            <td class="@textWeight" style="color:@textColor;">@notification.RecipientDisplay</td>
+                            <td class="@textWeight" style="color:@textColor;">@notification.Message</td>
+                            <td class="text-nowrap small @textWeight" style="padding-right:20px;color:@(isUnread ? "#000000" : "#6B7280");">
+                                @notification.CreatedAt.ToLocalTime().ToString("MMM d, yyyy · HH:mm")
                             </td>
                         </tr>
                     }
@@ -61,3 +73,13 @@
         </div>
     }
 </div>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('tr[data-row-href]').forEach(function (row) {
+            row.addEventListener('click', function () {
+                window.location.href = row.getAttribute('data-row-href');
+            });
+        });
+    </script>
+}

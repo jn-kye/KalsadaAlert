@@ -9,74 +9,68 @@
     <link rel="stylesheet" href="~/css/timeline.css" asp-append-version="true" />
 }
 
-<div class="mb-3">
-    <a class="btn btn-sm btn-outline-secondary" asp-controller="Home" asp-action="List">
-        &larr; Back to Hazard List
+<div class="ka-stage-header">
+    <a id="kaDetailsBackBtn" class="ka-btn-quiet py-1 px-3" asp-controller="Home" asp-action="List">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" /></svg>
+        <span>Back</span>
     </a>
 </div>
 
-<div class="row g-4">
+<div class="row g-3">
     <div class="col-12 col-lg-7">
-        <div class="card shadow-sm overflow-hidden">
-            @if (!string.IsNullOrWhiteSpace(Model.PhotoPath))
-            {
-                <img src="@Model.PhotoPath"
-                     alt="@HazardDisplayHelper.FormatHazardType(Model.HazardType)"
-                     class="card-img-top hazard-details-img"
-                     onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');" />
-                <div class="hazard-details-placeholder d-none d-flex align-items-center justify-content-center">
-                    Photo unavailable
-                </div>
-            }
-            else
-            {
-                <div class="hazard-details-placeholder d-flex align-items-center justify-content-center">
-                    No photo provided
-                </div>
-            }
+        <div class="ka-card h-100">
+            <div class="position-relative mb-3">
+                @if (!string.IsNullOrWhiteSpace(Model.PhotoPath))
+                {
+                    <img src="@Model.PhotoPath"
+                         alt="@HazardDisplayHelper.FormatHazardType(Model.HazardType)"
+                         class="hazard-details-img"
+                         onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');" />
+                    <div class="hazard-details-placeholder d-none d-flex align-items-center justify-content-center small">
+                        Hazard Photo
+                    </div>
+                }
+                else
+                {
+                    <div class="hazard-details-placeholder d-flex align-items-center justify-content-center small">
+                        Hazard Photo
+                    </div>
+                }
+                <span class="badge @HazardDisplayHelper.SeverityBadgeClass(Model.Severity)" style="position:absolute;top:12px;left:12px;padding:5px 12px;">
+                    @Model.Severity
+                </span>
+            </div>
 
-            <div class="card-body">
-                <div class="d-flex flex-wrap gap-2 mb-3">
-                    <span class="badge @HazardDisplayHelper.SeverityBadgeClass(Model.Severity)">@Model.Severity Severity</span>
-                    <span class="badge @HazardDisplayHelper.StatusBadgeClass(Model.Status)">@Model.Status</span>
-                    @if (Model.IsOverdue)
-                    {
-                        <span class="badge bg-danger">OVERDUE</span>
-                    }
-                </div>
+            <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-3">
+                <h1 class="h4 fw-bold mb-0" style="color:#000;">@HazardDisplayHelper.FormatHazardType(Model.HazardType)</h1>
+                <span class="small" style="color:#6B7280;">@Model.CreatedAt.ToString("MMM d, yyyy")</span>
+            </div>
 
-                <h1 class="h3 mb-2">@HazardDisplayHelper.FormatHazardType(Model.HazardType)</h1>
-                <p class="text-muted small mb-3">
-                    @Model.ReporterDisplay &middot; Reported @Model.CreatedAt.ToString("MMM d, yyyy 'at' h:mm tt") UTC
-                </p>
-
-                <h2 class="h6 text-uppercase text-muted">Location</h2>
-                <p class="mb-1">
+            <div class="mb-3 pb-3 border-bottom">
+                <div class="small fw-bold text-uppercase mb-1" style="color:#6B7280;font-size:11px;letter-spacing:.04em;">Location</div>
+                <p class="fw-semibold mb-1" style="color:#000;">
                     @(string.IsNullOrWhiteSpace(Model.LocationNote) ? "No landmark specified" : Model.LocationNote)
                 </p>
-                <p class="text-muted small mb-3">
-                    Coordinates: @Model.Latitude.ToString("F5"), @Model.Longitude.ToString("F5")
-                </p>
+                <span class="ka-pill-status" style="color:#6B7280;">@Model.Latitude.ToString("F5"), @Model.Longitude.ToString("F5")</span>
+            </div>
 
-                <h2 class="h6 text-uppercase text-muted">Description</h2>
-                <p class="mb-0">
+            <div>
+                <div class="small fw-bold text-uppercase mb-1" style="color:#6B7280;font-size:11px;letter-spacing:.04em;">Description</div>
+                <p class="mb-0" style="color:#374151;">
                     @(string.IsNullOrWhiteSpace(Model.Description) ? "No additional description provided." : Model.Description)
                 </p>
             </div>
         </div>
     </div>
 
-    <div class="col-12 col-lg-5">
+    <div class="col-12 col-lg-5 d-flex flex-column gap-3">
         @if (Model.Status == HazardStatus.Repaired)
         {
-            <div class="alert alert-success d-flex justify-content-between align-items-center shadow-sm mb-4" role="status">
-                <div>
-                    <span class="badge bg-success me-2">Repaired</span>
-                    <span class="fw-semibold">Hazard resolved</span>
-                </div>
+            <div class="ka-card d-flex justify-content-between align-items-center" style="padding:12px 20px;" role="status">
+                <span class="fw-bold small" style="color:#000;letter-spacing:.03em;">REPAIRED</span>
                 @if (Model.RepairedAt.HasValue)
                 {
-                    <span class="small">@Model.RepairedAt.Value.ToString("MMM d, yyyy")</span>
+                    <span class="fw-semibold small" style="color:#6B7280;">@Model.RepairedAt.Value.ToString("MMM d, yyyy")</span>
                 }
             </div>
         }
@@ -89,155 +83,130 @@
                 var overdueText = overdueSpan.Days > 0
                     ? $"{overdueSpan.Days}d {overdueSpan.Hours}h past due"
                     : $"{overdueSpan.Hours}h {overdueSpan.Minutes}m past due";
-                <div class="alert alert-danger d-flex justify-content-between align-items-center shadow-sm mb-4" role="status">
-                    <div>
-                        <span class="badge bg-danger fw-bold me-2">OVERDUE</span>
-                        <span class="fw-semibold">@overdueText</span>
-                    </div>
-                    <span class="small">Due @Model.DueAt.Value.ToString("MMM d")</span>
+                <div class="ka-card d-flex justify-content-between align-items-center" style="padding:12px 20px;background:#FEF2F4;border-color:rgba(230,30,60,0.28);" role="status">
+                    <span class="fw-bold small" style="color:#E61E3C;letter-spacing:.03em;">OVERDUE</span>
+                    <span class="fw-bold small" style="color:#E61E3C;">@overdueText</span>
                 </div>
             }
             else
             {
-                var isUrgent = remaining.TotalHours < 48;
-                var alertClass = isUrgent ? "alert-warning" : "alert-success";
-                var badgeClass = isUrgent ? "bg-warning text-dark" : "bg-success";
                 var countdownText = remaining.Days > 0
                     ? $"{remaining.Days}d {remaining.Hours}h left"
                     : $"{remaining.Hours}h {remaining.Minutes}m left";
-                <div class="alert @alertClass d-flex justify-content-between align-items-center shadow-sm mb-4" role="status">
-                    <div>
-                        <span class="badge @badgeClass me-2">@countdownText</span>
-                        <span class="fw-semibold">Repair Target</span>
-                    </div>
-                    <span class="small">Due @Model.DueAt.Value.ToString("MMM d, yyyy")</span>
+                <div class="ka-card d-flex justify-content-between align-items-center" style="padding:12px 20px;" role="status">
+                    <span class="fw-bold small" style="color:#000;letter-spacing:.03em;">IN PROGRESS</span>
+                    <span class="fw-semibold small" style="color:#6B7280;">@countdownText</span>
                 </div>
             }
         }
 
-        <div class="card shadow-sm mb-4">
-            <div class="card-body">
-                <h2 class="h5 mb-3">Report Summary</h2>
-                <dl class="row mb-0">
-                    <dt class="col-5 text-muted">Confirmations</dt>
-                    <dd class="col-7 fw-semibold">@Model.ConfirmationCount</dd>
-
-                    @if (!string.IsNullOrWhiteSpace(Model.ResponsibleOffice))
-                    {
-                        <dt class="col-5 text-muted">Assigned Office</dt>
-                        <dd class="col-7">@Model.ResponsibleOffice</dd>
-                    }
-
-                    @if (Model.VerifiedAt.HasValue)
-                    {
-                        <dt class="col-5 text-muted">Verified</dt>
-                        <dd class="col-7">@Model.VerifiedAt.Value.ToString("MMM d, yyyy")</dd>
-                    }
-
-                    @if (Model.DueAt.HasValue && Model.Status != HazardStatus.Repaired && Model.Status != HazardStatus.Rejected)
-                    {
-                        <dt class="col-5 text-muted">Repair Target</dt>
-                        <dd class="col-7 @(Model.IsOverdue ? "text-danger fw-semibold" : "")">
-                            @Model.DueAt.Value.ToString("MMM d, yyyy")
-                            @(Model.IsOverdue ? "(Overdue)" : "")
-                        </dd>
-                    }
-
-                    @if (Model.RepairedAt.HasValue)
-                    {
-                        <dt class="col-5 text-muted">Repaired</dt>
-                        <dd class="col-7 text-success fw-semibold">@Model.RepairedAt.Value.ToString("MMM d, yyyy")</dd>
-                    }
-
-                    @if (!string.IsNullOrWhiteSpace(Model.StaffNote))
-                    {
-                        <dt class="col-5 text-muted">Staff Note</dt>
-                        <dd class="col-7 mb-0">@Model.StaffNote</dd>
-                    }
-                </dl>
-
-                <hr class="my-3" />
-
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <span class="small text-muted">Community Verification</span>
-                    @if (Model.Status == HazardStatus.Reported)
-                    {
-                        <span class="small fw-semibold">@Model.ConfirmationCount / 3 confirmations to verify</span>
-                    }
-                    else
-                    {
-                        <span class="small fw-semibold">@Model.ConfirmationCount confirmation@(Model.ConfirmationCount == 1 ? "" : "s")</span>
-                    }
+        <div class="ka-card">
+            <h2 class="h6 fw-bold mb-3" style="color:#000;">Report Summary</h2>
+            <div class="row g-3 mb-3">
+                <div class="col-6">
+                    <div style="color:#6B7280;font-size:11px;font-weight:500;letter-spacing:.02em;margin-bottom:2px;">Confirmations</div>
+                    <div class="fw-bold" style="font-size:14px;color:#000;">@Model.ConfirmationCount</div>
                 </div>
-
-                @if (Model.CanConfirm)
+                <div class="col-6">
+                    <div style="color:#6B7280;font-size:11px;font-weight:500;letter-spacing:.02em;margin-bottom:2px;">Verified</div>
+                    <div class="fw-bold" style="font-size:14px;color:#000;">@(Model.VerifiedAt.HasValue ? Model.VerifiedAt.Value.ToString("MMM d, yyyy") : "Pending")</div>
+                </div>
+                <div class="col-6">
+                    <div style="color:#6B7280;font-size:11px;font-weight:500;letter-spacing:.02em;margin-bottom:2px;">Repair Target</div>
+                    <div class="fw-bold" style="font-size:14px;color:@(Model.IsOverdue ? "#E61E3C" : "#000");">
+                        @(Model.DueAt.HasValue ? Model.DueAt.Value.ToString("MMM d, yyyy") : "Not set")
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div style="color:#6B7280;font-size:11px;font-weight:500;letter-spacing:.02em;margin-bottom:2px;">Assigned Office</div>
+                    <div class="fw-bold" style="font-size:14px;color:#000;">@(string.IsNullOrWhiteSpace(Model.ResponsibleOffice) ? "Pending" : Model.ResponsibleOffice)</div>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(Model.StaffNote))
                 {
-                    <form asp-controller="Hazards" asp-action="Confirm" asp-route-id="@Model.Id" method="post">
-                        <button type="submit" class="btn btn-primary w-100">
-                            I see this too
-                        </button>
-                    </form>
-                }
-                else if (!(User.Identity?.IsAuthenticated ?? false))
-                {
-                    <a asp-area="Identity" asp-page="/Account/Login"
-                       asp-route-returnUrl="@Url.Action("Details", "Hazards", new { id = Model.Id })"
-                       class="btn btn-outline-primary w-100">
-                        Log in to confirm this hazard
-                    </a>
-                }
-                else if (Model.IsOwner)
-                {
-                    <button type="button" class="btn btn-outline-secondary w-100" disabled>
-                        Your Report (Cannot Self-Confirm)
-                    </button>
-                }
-                else if (Model.HasConfirmed)
-                {
-                    <button type="button" class="btn btn-success w-100" disabled>
-                        Confirmed (&check;)
-                    </button>
-                }
-            </div>
-        </div> 
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <h2 class="h5 mb-3">Status History</h2>
-                @if (!Model.StatusHistory.Any())
-                {
-                    <p class="text-muted small mb-0">No status updates recorded yet.</p>
-                }
-                else
-                {
-                    <div class="status-timeline">
-                        @foreach (var entry in Model.StatusHistory)
-                        {
-                            var dotClass = entry.ToStatus switch
-                            {
-                                HazardStatus.Repaired => "bg-success",
-                                HazardStatus.Rejected => "bg-danger",
-                                HazardStatus.Forwarded => "bg-info",
-                                HazardStatus.Verified => "bg-primary",
-                                _ => "bg-secondary"
-                            };
-
-                            <div class="timeline-item">
-                                <span class="timeline-dot @dotClass" aria-hidden="true"></span>
-                                <div class="d-flex justify-content-between align-items-center gap-2">
-                                    <span class="badge @HazardDisplayHelper.StatusBadgeClass(entry.ToStatus)">@entry.ToStatus</span>
-                                    <span class="text-muted small">@entry.ChangedAt.ToString("MMM d, yyyy HH:mm") UTC</span>
-                                </div>
-                                <div class="small text-muted mt-1">By @entry.ChangedByDisplay</div>
-                                @if (!string.IsNullOrWhiteSpace(entry.Note))
-                                {
-                                    <div class="small mt-1">@entry.Note</div>
-                                }
-                            </div>
-                        }
+                    <div class="col-12">
+                        <div style="color:#6B7280;font-size:11px;font-weight:500;letter-spacing:.02em;margin-bottom:2px;">Staff Note</div>
+                        <div class="fw-semibold" style="font-size:13.5px;color:#000;">@Model.StaffNote</div>
                     </div>
                 }
             </div>
+
+            <hr class="my-3" />
+
+            <div class="d-flex justify-content-between align-items-center mb-2 small">
+                <span style="color:#6B7280;">Community verification</span>
+                @if (Model.Status == HazardStatus.Reported)
+                {
+                    <span class="fw-bold">@Model.ConfirmationCount / 3 to verify</span>
+                }
+                else
+                {
+                    <span class="fw-bold">@Model.ConfirmationCount / 3 confirmed</span>
+                }
+            </div>
+
+            @if (Model.CanConfirm)
+            {
+                <form asp-controller="Hazards" asp-action="Confirm" asp-route-id="@Model.Id" method="post">
+                    <button type="submit" class="ka-btn-red w-100">I see this too</button>
+                </form>
+            }
+            else if (!(User.Identity?.IsAuthenticated ?? false))
+            {
+                <a asp-area="Identity" asp-page="/Account/Login"
+                   asp-route-returnUrl="@Url.Action("Details", "Hazards", new { id = Model.Id })"
+                   class="ka-btn-outline-red w-100">
+                    Log in to confirm
+                </a>
+            }
+            else if (Model.IsOwner)
+            {
+                <button type="button" class="ka-btn-disabled-pill w-100 py-2" disabled>Your Report</button>
+            }
+            else if (Model.HasConfirmed)
+            {
+                <button type="button" class="ka-btn-disabled-pill w-100 py-2" disabled>Confirmed</button>
+            }
+        </div>
+
+        <div class="ka-card flex-grow-1">
+            <h2 class="h6 fw-bold mb-3" style="color:#000;">Status History</h2>
+            @if (!Model.StatusHistory.Any())
+            {
+                <p class="small mb-0" style="color:#6B7280;">No status updates recorded yet.</p>
+            }
+            else
+            {
+                <div class="d-flex flex-column">
+                    @for (int i = 0; i < Model.StatusHistory.Count; i++)
+                    {
+                        var entry = Model.StatusHistory[i];
+                        var isLast = i == Model.StatusHistory.Count - 1;
+                        <div class="@(isLast ? "" : "pb-3 mb-3 border-bottom")" style="border-color:#F1F5F9 !important;">
+                            <div class="d-flex justify-content-between align-items-baseline gap-2">
+                                <span class="fw-bold" style="font-size:13px;color:@(entry.ToStatus == HazardStatus.Rejected ? "#E61E3C" : "#000");">@entry.ToStatus</span>
+                                <span style="color:#9CA3AF;font-size:11px;">@entry.ChangedAt.ToString("MMM d, yyyy · HH:mm")</span>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(entry.Note))
+                            {
+                                <div class="mt-1" style="font-size:12.5px;color:#374151;line-height:1.45;">@entry.Note</div>
+                            }
+                            <div class="mt-1" style="color:#9CA3AF;font-size:11px;">By @entry.ChangedByDisplay</div>
+                        </div>
+                    }
+                </div>
+            }
         </div>
     </div>
 </div>
 
+@section Scripts {
+    <script>
+        (function () {
+            const backBtn = document.getElementById('kaDetailsBackBtn');
+            const saved = sessionStorage.getItem('kaBackUrl');
+            if (backBtn && saved && saved.startsWith('/')) {
+                backBtn.setAttribute('href', saved);
+            }
+        })();
+    </script>
+}

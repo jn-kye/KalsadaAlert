@@ -2,73 +2,145 @@
 @model RegisterModel
 @{
     ViewData["Title"] = "Register";
+    bool emailErr = ViewData.ModelState["Input.Email"]?.Errors.Count > 0;
+    bool passErr = ViewData.ModelState["Input.Password"]?.Errors.Count > 0;
+    bool confirmErr = ViewData.ModelState["Input.ConfirmPassword"]?.Errors.Count > 0;
+    bool consentErr = ViewData.ModelState["Input.Consent"]?.Errors.Count > 0;
+    string? firstServerError = ViewData.ModelState.Values
+        .SelectMany(v => v.Errors)
+        .Select(e => e.ErrorMessage)
+        .FirstOrDefault(m => !string.IsNullOrWhiteSpace(m));
+    bool hasMissingRequired = (emailErr || passErr || confirmErr || consentErr)
+        && (string.IsNullOrWhiteSpace(Model.Input?.Email)
+            || string.IsNullOrWhiteSpace(Model.Input?.Password)
+            || string.IsNullOrWhiteSpace(Model.Input?.ConfirmPassword)
+            || !(Model.Input?.Consent ?? false));
+    string? displayError = hasMissingRequired ? "Please fill in all required fields." : firstServerError;
 }
 
-<div class="row justify-content-center mt-4">
-    <div class="col-md-6 col-lg-5">
-        <div class="card shadow-sm border-0">
-            <div class="card-body p-4">
-                <h2 class="card-title text-center mb-1">Create an Account</h2>
-                <p class="text-muted text-center mb-4 small">Join KalsadaAlert to report hazards and protect your community.</p>
+<div class="ka-auth-shell">
+    <div class="ka-auth-brand">
+        <div class="ka-auth-logo-chip">
+            <img src="~/images/kalsadaalert-logo.jpg" alt="Kalsada Alert" />
+        </div>
+        <h2 class="fw-bold mb-2 text-white" style="font-size:21px;line-height:1.25;">Keep all roads safe</h2>
+        <p class="mb-0" style="font-size:12.5px;line-height:1.5;color:rgba(255,255,255,0.88);">
+            See road hazards reported by the community across Manila.
+        </p>
 
-                <form id="registerForm" asp-route-returnUrl="@Model.ReturnUrl" method="post">
-                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+        <ul class="ka-auth-bullets">
+            <li><span class="ka-auth-bdot"></span><span>Pin and report potholes, open manholes, and broken sidewalks.</span></li>
+            <li><span class="ka-auth-bdot"></span><span>Verify community reports with one click.</span></li>
+            <li><span class="ka-auth-bdot"></span><span>Get in-app alerts for critical areas.</span></li>
+        </ul>
+    </div>
 
-                    <div class="form-floating mb-3">
-                        <input asp-for="Input.DisplayName" class="form-control" 
-                        autocomplete="name" placeholder="Juan Dela Cruz" />
+    <div class="ka-auth-form-pane">
+        <h1 class="fw-bold mb-1" style="font-size:22px;color:#000;">Create an Account</h1>
+        <p class="mb-3" style="font-size:12.5px;color:#6B7280;">Join Kalsada Alert to report hazards and protect your community.</p>
 
-                        <label asp-for="Input.DisplayName"> Display Name (Optional)</label>
-                        <span asp-validation-for="Input.DisplayName" class="text-danger small"></span>
-                    </div>
+        <form id="registerForm" asp-route-returnUrl="@Model.ReturnUrl" method="post" class="d-flex flex-column gap-2" novalidate>
+            <div>
+                <label asp-for="Input.DisplayName" class="form-label fw-semibold mb-1" style="font-size:12px;color:#000;">
+                    Display Name <span style="color:#9CA3AF;font-weight:400;">(Optional)</span>
+                </label>
+                <input asp-for="Input.DisplayName" class="form-control ka-auth-input" autocomplete="name" placeholder="Juan Dela Cruz" />
+            </div>
 
-                    <div class="form-floating mb-3">
-                        <input asp-for="Input.Email" class="form-control"
-                        autocomplete="username" aria-required="true" placeholder="name@example.com" />                    
+            <div>
+                <label asp-for="Input.Email" class="form-label fw-semibold mb-1" style="font-size:12px;color:#000;">Email address</label>
+                <input asp-for="Input.Email" type="email" id="regEmail" class="form-control ka-auth-input @(emailErr ? "ka-input-error" : "")" autocomplete="username" placeholder="name@example.com" />
+            </div>
 
-                        <label asp-for="Input.Email">Email address</label>
-                        <span asp-validation-for="Input.Email" class="text-danger small"></span>
-                    </div>
-
-                    <div class="form-floating mb-3">
-                        <input asp-for="Input.Password" class="form-control"
-                        autocomplete="new-password" aria-required="true" placeholder="password" />
-
-                        <label asp-for="Input.Password">Password</label>
-                        <span asp-validation-for="Input.Password" class="text-danger small"></span>
-                    </div>
-
-                    <div class="form-floating mb-3">
-                        <input asp-for="Input.ConfirmPassword" class="form-control"
-                        autocomplete="new-password" aria-required="true" placeholder="password" />
-
-                        <label asp-for="Input.ConfirmPassword">Confirm Password</label>
-                        <span asp-validation-for="Input.ConfirmPassword" class="text-danger small"></span>
-                    </div>
-
-                    <div class="card bg-light border-0 mb-3 p-3">
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" asp-for="Input.Consent" id="consentCheckbox" />
-                            <label class="form-check-label small" for="consentCheckbox">
-                                 I agree to the collection and processing of my account information in accordance with the
-                                <strong>Philippine Data Privacy Act of 2012 (RA 10173)</strong> and KalsadaAlert's Privacy Policy.
-                                My email will never be shared publicly.
-                            </label>
-                        </div>
-                        <span asp-validation-for="Input.Consent" class="text-danger small mt-1"></span>
-                    </div>
-
-                    <button id="registerSubmit" type="submit" class="w-100 btn btn-primary btn-lg">Register as Citizen</button>
-                </form>
-
-                <div class="text-center mt-3">
-                    <p class="small text-muted mb-0">Already have an account? <a asp-page="./Login">Log in</a></p>
+            <div class="row g-2">
+                <div class="col-md-6">
+                    <label asp-for="Input.Password" class="form-label fw-semibold mb-1" style="font-size:12px;color:#000;">Password</label>
+                    <input asp-for="Input.Password" id="regPassword" class="form-control ka-auth-input @(passErr ? "ka-input-error" : "")" autocomplete="new-password" placeholder="••••••••" />
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Input.ConfirmPassword" class="form-label fw-semibold mb-1" style="font-size:12px;color:#000;">Confirm Password</label>
+                    <input asp-for="Input.ConfirmPassword" id="regConfirm" class="form-control ka-auth-input @(confirmErr ? "ka-input-error" : "")" autocomplete="new-password" placeholder="••••••••" />
                 </div>
             </div>
+
+            <div id="consentBox" class="ka-auth-consent mt-1 @(consentErr ? "ka-input-error" : "")">
+                <div class="form-check mb-0">
+                    <input class="form-check-input" type="checkbox" asp-for="Input.Consent" id="consentCheckbox" />
+                    <label class="form-check-label" for="consentCheckbox">
+                        I agree to the collection and processing of my account information under the
+                        <strong>Philippine Data Privacy Act of 2012 (RA 10173)</strong>. My email is never shown publicly.
+                    </label>
+                </div>
+            </div>
+
+            <div id="registerErrorMsg" class="ka-val-summary @(string.IsNullOrEmpty(displayError) ? "d-none" : "")" role="alert">
+                @displayError
+            </div>
+
+            <button id="registerSubmit" type="submit" class="ka-btn-red w-100 mt-1" style="height:40px;font-size:13px;">Register as Citizen</button>
+        </form>
+
+        <div class="text-center mt-2" style="font-size:12px;color:#6B7280;">
+            Already have an account? <a asp-page="./Login" class="fw-bold" style="color:#E61E3C;">Log in</a>
         </div>
     </div>
 </div>
 
 @section Scripts {
-    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const form = document.getElementById('registerForm');
+            if (!form) return;
+            const email = document.getElementById('regEmail');
+            const pass = document.getElementById('regPassword');
+            const confirmPass = document.getElementById('regConfirm');
+            const consent = document.getElementById('consentCheckbox');
+            const consentBox = document.getElementById('consentBox');
+            const errMsg = document.getElementById('registerErrorMsg');
+
+            function updateErrVisibility() {
+                const anyErr = [email, pass, confirmPass, consentBox].some(el => el.classList.contains('ka-input-error'));
+                if (!anyErr) errMsg.classList.add('d-none');
+            }
+
+            [email, pass, confirmPass].forEach(el => {
+                el.addEventListener('input', () => {
+                    if (el.value.trim()) {
+                        el.classList.remove('ka-input-error');
+                        updateErrVisibility();
+                    }
+                });
+            });
+
+            consent.addEventListener('change', () => {
+                if (consent.checked) {
+                    consentBox.classList.remove('ka-input-error');
+                    updateErrVisibility();
+                }
+            });
+
+            form.addEventListener('submit', function (e) {
+                let missing = false;
+                [email, pass, confirmPass].forEach(el => {
+                    if (!el.value.trim()) {
+                        el.classList.add('ka-input-error');
+                        missing = true;
+                    } else {
+                        el.classList.remove('ka-input-error');
+                    }
+                });
+                if (!consent.checked) {
+                    consentBox.classList.add('ka-input-error');
+                    missing = true;
+                } else {
+                    consentBox.classList.remove('ka-input-error');
+                }
+                if (missing) {
+                    e.preventDefault();
+                    errMsg.textContent = 'Please fill in all required fields.';
+                    errMsg.classList.remove('d-none');
+                }
+            });
+        })();
+    </script>
 }

@@ -58,12 +58,18 @@ function markCardAsReadInDom(formEl) {
     if (!card) return;
 
     card.dataset.isRead = "true";
-    card.classList.remove("bg-light", "border-start", "border-4", "border-danger");
-    card.classList.add("bg-white");
+    card.style.background = "#FFFFFF";
+    card.style.setProperty("border-color", "#E5E7EB", "important");
 
     const messageEl = card.querySelector(".notification-message");
     if (messageEl) {
-        messageEl.classList.remove("fw-semibold");
+        messageEl.classList.remove("fw-bold", "fw-semibold");
+    }
+
+    const viewBtn = card.querySelector(".notif-view-btn");
+    if (viewBtn) {
+        viewBtn.classList.remove("ka-btn-red");
+        viewBtn.classList.add("ka-btn-quiet", "ka-btn-quiet-red");
     }
 
     const newBadge = card.querySelector(".unread-indicator");
@@ -72,6 +78,17 @@ function markCardAsReadInDom(formEl) {
     }
 
     formEl.remove();
+
+    const unreadLeft = document.querySelectorAll('.notification-item[data-is-read="false"]').length;
+    const inboxLabel = document.getElementById("inboxUnreadLabel");
+    if (inboxLabel) {
+        if (unreadLeft > 0) {
+            inboxLabel.textContent = `${unreadLeft} unread`;
+            inboxLabel.classList.remove("d-none");
+        } else {
+            inboxLabel.classList.add("d-none");
+        }
+    }
 }
 
 async function handleMarkAsReadSubmit(event) {
