@@ -1,135 +1,115 @@
+@using KalsadaAlert.Helpers
 @model List<KalsadaAlert.ViewModels.HazardListItemViewModel>
 @{
     ViewData["Title"] = "My Reports";
 }
 
-<div class="mt-4 mb-5">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-        <div>
-            <h2 class="mb-0">My Hazard Reports</h2>
-            <p class="text-muted small mb-0">
-                Track the status of road hazards you have submitted.
-            </p>
-        </div>
-        <a asp-controller="Hazards" asp-action="Create" class="btn btn-primary">Report New Hazard</a>
+<div class="ka-stage-header">
+    <div>
+        <h1 class="ka-stage-title">My Reports</h1>
+        <p class="ka-stage-sub">Track hazards you submitted &middot; @Model.Count report@(Model.Count == 1 ? "" : "s")</p>
     </div>
+    <a asp-controller="Hazards" asp-action="Create" class="ka-btn-red">Report Hazard</a>
+</div>
 
-    @if (TempData["SuccessMessage"] is string successMsg)
-    {
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            @successMsg 
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    }
-
-        @if (TempData["ErrorMessage"] is string errorMsg)
+@if (!Model.Any())
+{
+    <div class="ka-card text-center py-5">
+        <p class="fw-semibold mb-1">You haven't submitted any hazard report yet.</p>
+        <p class="small mb-3" style="color:#6B7280;">Spotted an open manhole, pothole, or broken sidewalk?</p>
+        <a asp-controller="Hazards" asp-action="Create" class="ka-btn-red">Submit Your First Report</a>
+    </div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-3">
+        @foreach (var item in Model)
         {
-            <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                @errorMsg
-                <button type="button" class="btn-close" data-bs-dismissible="alert" aria-label="Close"></button>
-            </div>
-        }
+            var canWithdraw = item.Status == HazardStatus.Reported && item.ConfirmationCount == 0;
+            <div class="col">
+                <div class="ka-hazard-card">
+                    <div class="ka-hazard-photo-wrap">
+                        @if (!string.IsNullOrEmpty(item.PhotoPath))
+                        {
+                            <img src="@item.PhotoPath" class="hazard-card-img" alt="@item.HazardType photo"
+                                 onerror="this.classList.add('d-none'); this.nextElementSibling.classList.remove('d-none');" />
+                            <div class="hazard-card-placeholder d-none d-flex align-items-center justify-content-center small">Hazard Photo</div>
+                        }
+                        else
+                        {
+                            <div class="hazard-card-placeholder d-flex align-items-center justify-content-center small">Hazard Photo</div>
+                        }
+                        <span class="badge ka-sev-overlay @HazardDisplayHelper.SeverityBadgeClass(item.Severity)">@item.Severity</span>
+                        @if (item.Status == HazardStatus.Repaired)
+                        {
+                            <span class="ka-status-overlay">Repaired</span>
+                        }
+                    </div>
 
-            @if (!Model.Any())
-            {
-                <div class="card shadow-sm border-0">
-                    <div class="card-body text-center py-5">
-                        <h5 class="text-muted">You haven't submitted any hazard report yet.</h5>
-                        <p class="text-muted small mb-3">
-                            Spotted an open manhole, deephole, or broken sidewalk?
+                    <div class="ka-card-body">
+                        <div class="ka-card-title-row">
+                            <div class="d-inline-flex align-items-center gap-2 flex-wrap">
+                                <h2 class="ka-card-title">@HazardDisplayHelper.FormatHazardType(item.HazardType)</h2>
+                                @if (item.IsOverdue)
+                                {
+                                    <span class="d-inline-flex align-items-center gap-1 fw-bold" style="color:#E61E3C;font-size:11.5px;">
+                                        <span style="width:5px;height:5px;border-radius:50%;background:#E61E3C;display:inline-block;"></span>Overdue
+                                    </span>
+                                }
+                            </div>
+                            @if (!item.IsOverdue && item.Status != HazardStatus.Repaired)
+                            {
+                                <span class="ka-pill-status">@item.Status</span>
+                            }
+                        </div>
+
+                        <p class="ka-card-loc">
+                            @(string.IsNullOrWhiteSpace(item.LocationNote) ? "No landmark provided" : item.LocationNote)
                         </p>
-                        <a asp-controller="Hazards" asp-action="Create" class="btn btn-primary">Submit Your First Report</a>
+
+                        <div class="ka-card-meta">
+                            <span>@item.ConfirmationCount confirm@(item.ConfirmationCount == 1 ? "" : "s")</span>
+                            <span>@item.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy")</span>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-2">
+                            <a asp-controller="Hazards" asp-action="Details" asp-route-id="@item.Id" class="ka-card-cta flex-grow-1">View Details</a>
+                            @if (canWithdraw)
+                            {
+                                <button type="button" class="ka-btn-text-dark"
+                                        data-bs-toggle="modal" data-bs-target="#withdrawModal"
+                                        data-hazard-id="@item.Id"
+                                        data-hazard-title="@HazardDisplayHelper.FormatHazardType(item.HazardType) (@(item.LocationNote ?? "No Landmark"))">
+                                    Withdraw
+                                </button>
+                            }
+                            else if (item.Status == HazardStatus.Reported && item.ConfirmationCount > 0)
+                            {
+                                <button type="button" class="ka-btn-disabled-pill" disabled title="Cannot withdraw once confirmed by other citizens">Withdraw</button>
+                            }
+                        </div>
                     </div>
                 </div>
-            }
-
-            else{
-                <div class="row g-3">
-                    @foreach (var item in Model)
-                    {
-                        var severityClass = item.Severity switch
-                        {
-                            HazardSeverity.Critical => "bg-danger",
-                            HazardSeverity.High => "bg-warning text-dark",
-                            HazardSeverity.Medium => "bg-info text-dark",
-                            _ => "bg-secondary"
-                        };
-
-                        var statusClass = item.Status switch
-                        {
-                            HazardStatus.Reported => "bg-secondary",
-                            HazardStatus.Verified => "bg-primary",
-                            HazardStatus.Forwarded => "bg-info text-dark",
-                            HazardStatus.Repaired => "bg-success",
-                            _ => "bg-secondary"
-                        };
-
-                        var canWithdraw = item.Status == HazardStatus.Reported && item.ConfirmationCount == 0;
-
-                        <div class="col-md-6 col-lg-4">
-                            <div class="card h-100 shadow-sm border-0">
-                                @if (!string.IsNullOrEmpty(item.PhotoPath))
-                                {
-                                    <img src="@item.PhotoPath" class="card-img-top" alt="@item.HazardType photo" style="height: 180px; object-fit: cover;" />
-                                }
-                                <div class="card-body d-flex flex-column">
-                                    <div class="d-flex flex-wrap gap-1 mb-2">
-                                        <span class="badge @severityClass">@item.Severity</span>
-                                        <span class="badge @statusClass">@item.Status</span>
-
-                                        @if (item.IsOverdue)
-                                        {
-                                            <span class="badge bg-danger">Overdue</span>
-                                        }
-                                    </div>
-                                    <h5 class="card-title mb-1">@item.HazardType</h5>
-                                    <p class="text-muted small mb-2">
-                                        @(string.IsNullOrWhiteSpace(item.LocationNote) ? "No Landmark provided" : item.LocationNote)
-                                    </p>
-
-                                    <div class="mt-auto pt-2 border-top small text-muted d-flex justify-content-between">
-                                        <span>Confirmation: <strong>@item.ConfirmationCount</strong></span>
-                                        <span>@item.CreatedAt.ToLocalTime().ToString("MMM dd, yyyy")</span>
-                                    </div>
-                                </div>
-
-                                <div class="card-footer bg-white border-top-0 d-flex justify-content-between gap-2 pb-3">
-                                    <a asp-controller="Hazards" asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary flex-grow-1">View Details</a>
-
-                                    @if (canWithdraw)
-                                    {
-                                        <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#withdrawModal" data-hazard-id="@item.Id" data-hazard-title="@item.HazardType (@(item.LocationNote ?? "No Landmark"))">Withdraw</button>
-                                    }
-                                    else if (item.Status == HazardStatus.Reported && item.ConfirmationCount > 0)
-                                    {
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" disabled title="Cannot withdraw once confirmed by other citizens">Withdraw</button>
-                                    }
-                                </div>
-                            </div>
-                        </div>
-                    }
-                </div>
-            }
-</div>
+            </div>
+        }
+    </div>
+}
 
 <div class="modal fade" id="withdrawModal" tabindex="-1" aria-labelledby="withdrawModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="withdrawModalLabel">Confirm Withdrawal</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>    
+        <div class="modal-content rounded-4 border-0 shadow p-2">
+            <div class="modal-header border-bottom-0 pb-2 px-4 pt-3">
+                <h5 class="modal-title fw-bold" style="font-size:17px;color:#000;" id="withdrawModalLabel">Withdraw Report</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-
-            <div class="modal-body">
-                Are you sure you want to withdraw <strong id="withdrawHazardLabel">this report</strong>?
-                <p class="text-muted small mt-2 mb-0">Withdrawn reports will be marked as Rejected and hidden from public map and list.</p>
+            <div class="modal-body px-4 pt-1 pb-3" style="font-size:13.5px;line-height:1.55;color:#4B5563;">
+                Withdraw <strong id="withdrawHazardLabel" style="color:#000;">this report</strong>? It will be hidden from the public map and list.
             </div>
-
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <div class="modal-footer border-top-0 px-4 pt-1 pb-3 gap-2">
+                <button type="button" class="ka-btn-quiet py-2 px-4" data-bs-dismiss="modal">Cancel</button>
                 <form asp-controller="Hazards" asp-action="Withdraw" method="post">
                     <input type="hidden" name="id" id="withdrawHazardId" value="" />
-                    <button type="submit" class="btn btn-danger">Yes, Withdraw Report</button>
+                    <button type="submit" class="ka-btn-red py-2 px-4">Withdraw</button>
                 </form>
             </div>
         </div>
@@ -139,13 +119,10 @@
 @section Scripts {
     <script>
         const withdrawModal = document.getElementById('withdrawModal');
-        if (withdrawModal)
-        {
+        if (withdrawModal) {
             withdrawModal.addEventListener('show.bs.modal', function (event) {
                 const button = event.relatedTarget;
-
                 document.getElementById('withdrawHazardId').value = button.getAttribute('data-hazard-id');
-
                 document.getElementById('withdrawHazardLabel').textContent = button.getAttribute('data-hazard-title');
             });
         }

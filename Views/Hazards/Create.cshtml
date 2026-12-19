@@ -1,155 +1,265 @@
 @model KalsadaAlert.ViewModels.HazardCreateViewModel
 @{
     ViewData["Title"] = "Report Hazard";
+    var selectedSeverity = (Model != null && Enum.IsDefined(typeof(HazardSeverity), Model.Severity))
+        ? Model.Severity.ToString()
+        : "";
+    var serverError = ViewData.ModelState.Values
+        .SelectMany(v => v.Errors)
+        .Select(e => e.ErrorMessage)
+        .FirstOrDefault(m => !string.IsNullOrWhiteSpace(m));
 }
 
 @section Styles {
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 }
 
-<div class="row justify-content-center mt-4 mb-5">
-    <div class="col-md-8 col-lg-7">
-        <div class="card shadow-sm border-0">
-            <div class="card-body p-4">
-                <h2 class="card-title mb-1">Report a Road Hazard</h2>
-                <p class="text-muted small mb-3">
-                    Help keep your community safe by reporting dangerous road conditions.
-                </p>
+<div class="ka-stage-header">
+    <div class="d-flex align-items-center gap-2">
+        <a class="ka-btn-quiet py-1 px-3" asp-controller="Home" asp-action="Index">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" /></svg>
+            <span>Map</span>
+        </a>
+        <h1 class="ka-stage-title">Report a Hazard</h1>
+    </div>
+    <span class="ka-stage-sub mb-0">Pin the location and upload a photo</span>
+</div>
 
-                <div class="alert alert-warning small" role="alert">
-                    <strong>Safety &amp; Privacy Reminder:</strong>
-                    Stand in a safe spot away from traffic when taking a photo.
-                    Please avoid capturing faces or vehicle license plates. Your email will never be shown publicly.
+<form id="reportHazardForm" asp-controller="Hazards" asp-action="Create" method="post" enctype="multipart/form-data" novalidate>
+    <input type="hidden" asp-for="ConfirmDuplicateOverride" id="confirmDuplicateOverrideInput" />
+    <input type="hidden" asp-for="PreservedPhotoPath" id="preservedPhotoPathInput" />
+
+    @if (ViewBag.DuplicateHazardId is int duplicateId)
+    {
+        <div class="ka-card mb-3 d-flex flex-wrap align-items-center justify-content-between gap-3"
+             style="background:#FEF2F4;border-color:rgba(230,30,60,0.28);padding:14px 20px;" role="alert">
+            <div>
+                <div class="fw-bold small" style="color:#E61E3C;">
+                    Possible duplicate (~@ViewBag.DuplicateDistanceMeters m away)
+                </div>
+                <div class="small mt-1" style="color:#4B5563;font-size:12px;">
+                    @ViewBag.DuplicateStatus@if (!string.IsNullOrWhiteSpace(ViewBag.DuplicateLocationNote as string)) { <span> &middot; @ViewBag.DuplicateLocationNote</span> }
+                </div>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <a asp-controller="Hazards" asp-action="Details" asp-route-id="@duplicateId"
+                   target="_blank" class="ka-btn-quiet ka-btn-quiet-red py-1 px-3">View Report</a>
+                <button type="button" id="submitAnywayBtn" class="ka-btn-red py-1 px-3">Submit anyway</button>
+            </div>
+        </div>
+    }
+
+    <div class="row g-3">
+        <!-- Left: Pin Picker Map + Photo Dropzone -->
+        <div class="col-12 col-lg-7 d-flex flex-column gap-3">
+            <div class="ka-card">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="fw-semibold small mb-0">Pin Hazard Location</label>
+                    <span class="small" style="color:#6B7280;">Click or drag marker</span>
+                </div>
+                <div id="hazardPickerMap" class="border rounded-3 mb-2" style="height: 290px;"></div>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label asp-for="Latitude" class="form-label small mb-1" style="color:#6B7280;">Latitude</label>
+                        <input asp-for="Latitude" type="number" step="any" class="form-control ka-auth-input" placeholder="14.5979" readonly />
+                    </div>
+                    <div class="col-6">
+                        <label asp-for="Longitude" class="form-label small mb-1" style="color:#6B7280;">Longitude</label>
+                        <input asp-for="Longitude" type="number" step="any" class="form-control ka-auth-input" placeholder="121.0108" readonly />
+                    </div>
+                </div>
+            </div>
+
+            <div class="ka-card">
+                <label asp-for="Photo" class="form-label fw-semibold small mb-2">Hazard Photo</label>
+                <div id="photoDropzone" class="ka-dropzone">
+                    <div class="flex-grow-1" style="min-width:0;">
+                        <div id="photoDropTitle" class="fw-semibold small text-truncate" style="color:#000;">
+                            @(!string.IsNullOrWhiteSpace(Model?.PreservedPhotoPath) ? "Photo ready to submit" : "Choose or drop an image")
+                        </div>
+                        <div class="small" style="color:#6B7280;font-size:11.5px;">JPG, PNG, WEBP &middot; Max 5 MB</div>
+                    </div>
+                    <label for="photoInput" class="ka-btn-outline-red mb-0 flex-shrink-0" style="white-space:nowrap;">Browse file</label>
+                    <input asp-for="Photo" type="file" id="photoInput" class="d-none" accept=".jpg, .jpeg, .png, .webp" />
                 </div>
 
-                <form asp-controller="Hazards" asp-action="Create" method="post" enctype="multipart/form-data">
-                    @if (ViewBag.DuplicateHazardId is int duplicateId)
-                    {
-                        <div class="alert alert-danger border-danger mb-3" role="alert">
-                            <h6 class="alert-heading fw-bold mb-1">
-                                Similar report found ~@ViewBag.DuplicateDistanceMeters m away (Report #@duplicateId)
-                            </h6>
-                            <p class="small mb-2">
-                                Status: <strong>@ViewBag.DuplicateStatus</strong>
-                                @if (!string.IsNullOrWhiteSpace(ViewBag.DuplicateLocationNote as string))
-                                {
-                                    <span>&middot; @ViewBag.DuplicateLocationNote</span>
-                                }
-                            </p>
-                            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-                                <a asp-controller="Hazards" asp-action="Details" asp-route-id="@duplicateId"
-                                   target="_blank" class="btn btn-sm btn-outline-dark">
-                                    View Existing Report
-                                </a>
-                            </div>
-                            <div class="form-check mt-2">
-                                <input class="form-check-input" type="checkbox" asp-for="ConfirmDuplicateOverride" id="confirmDuplicateOverride" />
-                                <label class="form-check-label small fw-semibold" for="confirmDuplicateOverride">
-                                    Confirm this is a separate issue (Submit Anyway)
-                                </label>
-                            </div>
-                        </div>
-                    }
-                    else
-                    {
-                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
-                        <input type="hidden" asp-for="ConfirmDuplicateOverride" />
-                    }
+                <div id="photoPreviewContainer" class="mt-3 @(string.IsNullOrWhiteSpace(Model?.PreservedPhotoPath) ? "d-none" : "")">
+                    <img id="photoPreview" src="@(string.IsNullOrWhiteSpace(Model?.PreservedPhotoPath) ? "#" : Model.PreservedPhotoPath)" alt="Selected hazard preview" class="img-thumbnail rounded-3" style="max-height: 200px;" />
+                </div>
+            </div>
+        </div>
 
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-6">
-                            <label asp-for="HazardType" class="form-label fw-semibold"></label>
-                            <select asp-for="HazardType" asp-items="Html.GetEnumSelectList<HazardType>()" class="form-select">
-                                <option value="">-- Select Hazard Type --</option>
-                            </select>
-                            <span asp-validation-for="HazardType" class="text-danger small"></span>
-                        </div>
+        <!-- Right: Type, Segmented Severity Pills, Landmark, Description, Submit -->
+        <div class="col-12 col-lg-5">
+            <div class="ka-card h-100 d-flex flex-column gap-3">
+                <div>
+                    <label asp-for="HazardType" class="form-label fw-semibold small mb-1" style="color:#000;">Hazard Type</label>
+                    <select asp-for="HazardType" asp-items="Html.GetEnumSelectList<HazardType>()" class="ka-select w-100" style="width:100%;">
+                        <option value="">Select type</option>
+                    </select>
+                </div>
 
-                        <div class="col-md-6">
-                            <label asp-for="Severity" class="form-label fw-semibold"></label>
-                            <select asp-for="Severity" asp-items="Html.GetEnumSelectList<HazardSeverity>()" class="form-select">
-                                <option value="">-- Select Severity --</option>
-                            </select>
-                            <span asp-validation-for="Severity" class="text-danger small"></span>
-                        </div>
+                <div>
+                    <label class="form-label fw-semibold small d-block mb-1" style="color:#000;">Severity</label>
+                    <input type="hidden" asp-for="Severity" id="severityHiddenInput" />
+                    <div class="ka-sev-group" role="group" aria-label="Select severity">
+                        @foreach (HazardSeverity sev in Enum.GetValues(typeof(HazardSeverity)))
+                        {
+                            var isSelected = selectedSeverity == sev.ToString() || (string.IsNullOrEmpty(selectedSeverity) && sev == HazardSeverity.Critical);
+                            <button type="button"
+                                    class="ka-sev-btn @(isSelected ? "active" : "")"
+                                    data-severity-val="@((int)sev)">
+                                @sev
+                            </button>
+                        }
                     </div>
+                </div>
 
-                    <div class="mb-3">
-                        <label class="form-label fw-semibold">Pin Hazard Location</label>
-                        <div id="hazardPickerMap" class="border rounded mb-2" style="height: 300px;"></div>
-                        <small class="text-muted d-block mb-2">Click on the map (or drag the marker) to set the exact location.</small>
+                <div>
+                    <label asp-for="LocationNote" class="form-label fw-semibold small mb-1" style="color:#000;">
+                        Nearby Landmark <span class="fw-normal" style="color:#9CA3AF;">(Optional)</span>
+                    </label>
+                    <input asp-for="LocationNote" class="form-control ka-auth-input" placeholder="e.g. In front of PUP Main Gate, Anonas St." />
+                </div>
 
-                        <div class="row g-3">
-                            <div class="col-md-6">
-                                <label asp-for="Latitude" class="form-label small text-muted mb-1">Latitude</label>
-                                <input asp-for="Latitude" type="number" step="any" class="form-control form-control-sm" placeholder="e.g. 14.5979" readonly />
-                                <span asp-validation-for="Latitude" class="text-danger small"></span>
-                            </div>
-                            <div class="col-md-6">
-                                <label asp-for="Longitude" class="form-label small text-muted mb-1">Longitude</label>
-                                <input asp-for="Longitude" type="number" step="any" class="form-control form-control-sm" placeholder="e.g. 121.0108" readonly />
-                                <span asp-validation-for="Longitude" class="text-danger small"></span>
-                            </div>
-                        </div>
-                    </div>
+                <div>
+                    <label asp-for="Description" class="form-label fw-semibold small mb-1" style="color:#000;">
+                        Description <span class="fw-normal" style="color:#9CA3AF;">(Optional)</span>
+                    </label>
+                    <textarea asp-for="Description" class="form-control ka-auth-input" style="height:auto;padding:10px 12px;" rows="4" placeholder="Describe size, depth, or risk to riders and pedestrians..."></textarea>
+                </div>
 
-                    <div class="mb-3">
-                        <label asp-for="LocationNote" class="form-label fw-semibold"></label>
-                        <input asp-for="LocationNote" class="form-control" placeholder="e.g. In front of PUP Main Gate, Anonas St." />
-                        <span asp-validation-for="LocationNote" class="text-danger small"></span>
-                    </div>
+                <div id="reportFormError" class="ka-val-summary @(string.IsNullOrWhiteSpace(serverError) ? "d-none" : "")" style="font-size:11.5px;" role="alert">@serverError</div>
 
-                    <div class="mb-3">
-                        <label asp-for="Description" class="form-label fw-semibold"></label>
-                        <textarea asp-for="Description" class="form-control" rows="3" placeholder="Describe the hazard (size, depth, risk to riders/pedestrians)..."></textarea>
-                        <span asp-validation-for="Description" class="text-danger small"></span>
-                    </div>
-
-                    <div class="mb-4">
-                        <label asp-for="Photo" class="form-label fw-semibold"></label>
-                        <input asp-for="Photo" type="file" id="photoInput" class="form-control" accept=".jpg, .jpeg, .png, .webp" />
-                        <div class="form-text">Accepted formats: JPG, JPEG, PNG, WEBP. Max size: 5 MB.</div>
-                        <span asp-validation-for="Photo" class="text-danger small"></span>
-
-                        <div id="photoPreviewContainer" class="mt-3 d-none">
-                            <p class="small text-muted mb-1">Photo Preview:</p>
-                            <img id="photoPreview" src="#" alt="Selected hazard preview" class="img-thumbnail" style="max-height: 240px;" />
-                        </div>
-                    </div>
-
-                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
-                        <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
-                        <button type="submit" class="btn btn-primary px-4">Submit Report</button>
-                    </div>
-                </form>
+                <div class="mt-auto pt-3 border-top d-flex justify-content-end gap-2">
+                    <a asp-controller="Home" asp-action="Index" class="ka-btn-quiet">Cancel</a>
+                    <button type="submit" class="ka-btn-red px-4">Submit Report</button>
+                </div>
             </div>
         </div>
     </div>
-</div>
+</form>
 
 @section Scripts {
-    <partial name="_ValidationScriptsPartial" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="~/js/map-picker.js" asp-append-version="true"></script>
     <script>
-        const photoInput = document.getElementById('photoInput');
-        const previewContainer = document.getElementById('photoPreviewContainer');
-        const previewImg = document.getElementById('photoPreview');
-
-        photoInput.addEventListener('change', function () {
-            const file = this.files && this.files[0];
-            if (!file || !file.type.startsWith('image/')) {
-                previewContainer.classList.add('d-none');
-                previewImg.src = '#';
-                return;
+        (function () {
+            const sevInput = document.getElementById('severityHiddenInput');
+            const sevBtns = document.querySelectorAll('.ka-sev-btn');
+            if (sevInput && sevBtns.length) {
+                if (!sevInput.value || sevInput.value === '0') {
+                    sevInput.value = '4';
+                }
+                sevBtns.forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        sevBtns.forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+                        sevInput.value = btn.getAttribute('data-severity-val');
+                    });
+                });
             }
 
-            const reader = new FileReader();
-            reader.onload = function (e) {
-                previewImg.src = e.target.result;
-                previewContainer.classList.remove('d-none');
-            };
-            reader.readAsDataURL(file);
-        });
+            const form = document.getElementById('reportHazardForm');
+            const latEl = document.getElementById('Latitude');
+            const lngEl = document.getElementById('Longitude');
+            const typeEl = document.getElementById('HazardType');
+            const photoInput = document.getElementById('photoInput');
+            const dropzone = document.getElementById('photoDropzone');
+            const photoDropTitle = document.getElementById('photoDropTitle');
+            const previewContainer = document.getElementById('photoPreviewContainer');
+            const previewImg = document.getElementById('photoPreview');
+            const errEl = document.getElementById('reportFormError');
+
+            function getTypeTrigger() {
+                return typeEl ? typeEl.parentElement?.querySelector('.ka-dd-trigger') : null;
+            }
+
+            function refreshReportErr() {
+                const typeTrigger = getTypeTrigger();
+                const anyErr = [latEl, lngEl, typeEl, typeTrigger, dropzone].some(el => el && el.classList.contains('ka-input-error'));
+                if (!anyErr && errEl) errEl.classList.add('d-none');
+            }
+
+            if (typeEl) {
+                typeEl.addEventListener('change', () => {
+                    if (typeEl.value) {
+                        typeEl.classList.remove('ka-input-error');
+                        const t = getTypeTrigger();
+                        if (t) t.classList.remove('ka-input-error');
+                        refreshReportErr();
+                    }
+                });
+            }
+
+            const mapBox = document.getElementById('hazardPickerMap');
+            if (mapBox) {
+                mapBox.addEventListener('click', () => {
+                    setTimeout(() => {
+                        if (latEl && lngEl && latEl.value.trim() && lngEl.value.trim()) {
+                            latEl.classList.remove('ka-input-error');
+                            lngEl.classList.remove('ka-input-error');
+                            refreshReportErr();
+                        }
+                    }, 50);
+                });
+            }
+
+            photoInput.addEventListener('change', function () {
+                const file = this.files && this.files[0];
+                if (!file || !file.type.startsWith('image/')) {
+                    previewContainer.classList.add('d-none');
+                    previewImg.src = '#';
+                    if (photoDropTitle) photoDropTitle.textContent = 'Choose or drop an image';
+                    return;
+                }
+                if (dropzone) {
+                    dropzone.classList.remove('ka-input-error');
+                    refreshReportErr();
+                }
+                if (photoDropTitle) photoDropTitle.textContent = file.name;
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    previewImg.src = e.target.result;
+                    previewContainer.classList.remove('d-none');
+                };
+                reader.readAsDataURL(file);
+            });
+
+            const preservedInput = document.getElementById('preservedPhotoPathInput');
+            const overrideInput = document.getElementById('confirmDuplicateOverrideInput');
+            const submitAnywayBtn = document.getElementById('submitAnywayBtn');
+
+            if (submitAnywayBtn && form && overrideInput) {
+                submitAnywayBtn.addEventListener('click', () => {
+                    overrideInput.value = 'true';
+                    form.submit();
+                });
+            }
+
+            if (form) {
+                form.addEventListener('submit', function (e) {
+                    const missingPin = !latEl || !lngEl || !latEl.value.trim() || !lngEl.value.trim();
+                    const missingType = !typeEl || !typeEl.value;
+                    const hasPreserved = preservedInput && preservedInput.value.trim().length > 0;
+                    const missingPhoto = !hasPreserved && (!photoInput || !photoInput.files || photoInput.files.length === 0);
+
+                    if (latEl) latEl.classList.toggle('ka-input-error', missingPin);
+                    if (lngEl) lngEl.classList.toggle('ka-input-error', missingPin);
+                    if (typeEl) typeEl.classList.toggle('ka-input-error', missingType);
+                    const t = getTypeTrigger();
+                    if (t) t.classList.toggle('ka-input-error', missingType);
+                    if (dropzone) dropzone.classList.toggle('ka-input-error', missingPhoto);
+
+                    if (missingPin || missingType || missingPhoto) {
+                        e.preventDefault();
+                        errEl.textContent = missingPin && !missingType && !missingPhoto
+                            ? 'Please pin a location.'
+                            : 'Please fill in all required fields.';
+                        errEl.classList.remove('d-none');
+                    }
+                });
+            }
+        })();
     </script>
 }

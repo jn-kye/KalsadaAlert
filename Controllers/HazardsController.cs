@@ -24,12 +24,45 @@ namespace KalsadaAlert.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(HazardCreateViewModel model)
         {
+            var hasPreservedPhoto = !string.IsNullOrWhiteSpace(model.PreservedPhotoPath)
+                && model.PreservedPhotoPath.StartsWith("/uploads/", StringComparison.OrdinalIgnoreCase);
+
+            if (model.Photo is null && hasPreservedPhoto)
+            {
+                ModelState.Remove(nameof(model.Photo));
+            }
+
             if (!ModelState.IsValid)
                 return View(model);
 
             var userId = userManager.GetUserId(User);
             if (string.IsNullOrEmpty(userId))
                 return Challenge();
+
+            string? savedPhotoPath = hasPreservedPhoto ? model.PreservedPhotoPath : null;
+            if (model.Photo is not null)
+            {
+                var uploadResult = await fileUploadService.SavePhotoAsync(model.Photo);
+                if (!uploadResult.Success)
+                {
+                    ModelState.AddModelError(nameof(model.Photo), uploadResult.ErrorMessage ?? "Invalid photo upload.");
+                    return View(model);
+                }
+
+                if (!string.IsNullOrWhiteSpace(savedPhotoPath))
+                {
+                    fileUploadService.DeletePhoto(savedPhotoPath);
+                }
+
+                savedPhotoPath = uploadResult.PhotoPath!;
+                model.PreservedPhotoPath = savedPhotoPath;
+            }
+
+            if (string.IsNullOrWhiteSpace(savedPhotoPath))
+            {
+                ModelState.AddModelError(nameof(model.Photo), "Please upload a photo of the hazard.");
+                return View(model);
+            }
 
             if (!model.ConfirmDuplicateOverride)
             {
@@ -46,31 +79,18 @@ namespace KalsadaAlert.Controllers
                     ViewBag.DuplicateLocationNote = duplicate.Value.Hazard.LocationNote;
                     ViewBag.DuplicateStatus = duplicate.Value.Hazard.Status.ToString();
 
-                    ModelState.AddModelError(
-                        string.Empty,
-                        $"A similar open report was found ~{distanceMeters}m away (Report #{duplicate.Value.Hazard.Id}). " +
-                        "Please review the existing report or confirm this is a separate issue to submit anyway.");
-
                     return View(model);
                 }
             }
 
-            var uploadResult = await fileUploadService.SavePhotoAsync(model.Photo);
-            if (!uploadResult.Success)
-            {
-                ModelState.AddModelError(nameof(model.Photo), uploadResult.ErrorMessage ?? "Invalid photo upload.");
-                return View(model);
-            }
-
             try
             {
-                var hazard = await hazardService.CreateHazardAsync(model, uploadResult.PhotoPath!, userId);
-                TempData["SuccessMessage"] = "Hazard report submitted successfully.";
+                var hazard = await hazardService.CreateHazardAsync(model, savedPhotoPath, userId);
                 return RedirectToAction(nameof(Details), new { id = hazard.Id });
             }
             catch
             {
-                fileUploadService.DeletePhoto(uploadResult.PhotoPath);
+                fileUploadService.DeletePhoto(savedPhotoPath);
                 throw;
             }
         }
@@ -127,14 +147,8 @@ namespace KalsadaAlert.Controllers
             if (string.IsNullOrEmpty(userId))
                 return Challenge();
 
-            var (success, autoVerified, errorMessage) = await hazardService.ConfirmAsync(id, userId);
-            if (success)
-            {
-                TempData["SuccessMessage"] = autoVerified
-                    ? "Confirmation recorded! This hazard has reached 3 confirmations and is now Verified."
-                    : "Thank you! Your confirmation has been recorded.";
-            }
-            else
+            var (success, _, errorMessage) = await hazardService.ConfirmAsync(id, userId);
+            if (!success)
             {
                 TempData["ErrorMessage"] = errorMessage ?? "Unable to confirm this hazard.";
             }

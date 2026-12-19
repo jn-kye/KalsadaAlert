@@ -35,5 +35,6 @@ namespace KalsadaAlert.ViewModels
 
         public bool ConfirmDuplicateOverride { get; set; }
 
+        public string? PreservedPhotoPath { get; set; }
     }
 }

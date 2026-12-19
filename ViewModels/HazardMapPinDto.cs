@@ -10,5 +10,8 @@
         public string Status {  get; set; } = string.Empty;
         public string PhotoPath { get; set; } = string.Empty;
         public string? LocationNote {  get; set; }
+        public string? Description { get; set; }
+        public int ConfirmationCount { get; set; }
+        public DateTime? DueAt { get; set; }
     }
 }

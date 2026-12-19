@@ -17,175 +17,236 @@
           crossorigin="" />
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-    <div>
-        <h1 class="h3 mb-1">My Alerts</h1>
-        <p class="text-muted small mb-0">Pin up to @Model.MaxPins areas (100m–1000m) to get notified when a Critical road hazard is verified nearby.</p>
-    </div>
-    <span class="badge bg-primary fs-6">
-        @Model.Subscriptions.Count / @Model.MaxPins slots used
-    </span>
+<div class="ka-stage-header">
+    <h1 class="ka-stage-title">My Alerts</h1>
+    <span class="ka-stage-sub mb-0">Pin up to @Model.MaxPins areas for Critical hazard alerts</span>
 </div>
 
-<div class="row g-4">
-    <div class="col-12 col-lg-7">
-        <div class="card shadow-sm border-0 mb-4">
-            <div class="card-body p-4">
-                <h2 class="h5 mb-3">Alert Areas Map</h2>
-                <div id="alertPickerMap" class="border rounded mb-3" style="height: 320px;"></div>
-
-                @if (Model.CanAddMorePins)
-                {
-                    <form asp-controller="Alerts" asp-action="CreatePin" method="post">
-                        <div asp-validation-summary="ModelOnly" class="text-danger small mb-2" role="alert"></div>
-
-                        <div class="mb-3">
-                            <label asp-for="NewPin.Label" class="form-label fw-semibold"></label>
-                            <input asp-for="NewPin.Label" class="form-control" placeholder="e.g. Home, Office, PUP Campus" />
-                            <span asp-validation-for="NewPin.Label" class="text-danger small"></span>
-                        </div>
-
-                        <div class="mb-3">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <label asp-for="NewPin.RadiusMeters" class="form-label fw-semibold mb-0"></label>
-                                <span id="radiusDisplay" class="badge bg-danger">@Model.NewPin.RadiusMeters m</span>
-                            </div>
-                            <input asp-for="NewPin.RadiusMeters" type="range" class="form-range" min="100" max="1000" step="50" />
-                            <div class="d-flex justify-content-between small text-muted">
-                                <span>100 m</span>
-                                <span>500 m</span>
-                                <span>1000 m</span>
-                            </div>
-                            <span asp-validation-for="NewPin.RadiusMeters" class="text-danger small"></span>
-                        </div>
-
-                        <div class="row g-2 mb-3">
-                            <div class="col-6">
-                                <label asp-for="NewPin.Latitude" class="form-label small text-muted mb-1">Latitude</label>
-                                <input asp-for="NewPin.Latitude" type="number" step="any" class="form-control form-control-sm" placeholder="Click map" readonly />
-                                <span asp-validation-for="NewPin.Latitude" class="text-danger small"></span>
-                            </div>
-                            <div class="col-6">
-                                <label asp-for="NewPin.Longitude" class="form-label small text-muted mb-1">Longitude</label>
-                                <input asp-for="NewPin.Longitude" type="number" step="any" class="form-control form-control-sm" placeholder="Click map" readonly />
-                                <span asp-validation-for="NewPin.Longitude" class="text-danger small"></span>
-                            </div>
-                        </div>
-
-                        <button type="submit" class="btn btn-primary w-100">Save Alert Area</button>
-                    </form>
-                }
-                else
-                {
-                    <div class="alert alert-info mb-0 small" role="alert">
-                        You have reached the maximum of <strong>@Model.MaxPins alert areas</strong>. Delete an existing pin below if you want to add a new location.
-                    </div>
-                }
+<div class="row g-3">
+    <div class="col-12 col-lg-7 d-flex flex-column gap-3">
+        <div class="ka-card">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="h6 fw-bold mb-0" style="color:#000;">Add Alert Area</h2>
+                <span class="small" style="color:#6B7280;">Click map to set center</span>
             </div>
+            <div id="alertPickerMap" class="border rounded-3 mb-3" style="height: 260px;"></div>
+
+            @if (Model.CanAddMorePins)
+            {
+                <form id="alertPinForm" asp-controller="Alerts" asp-action="CreatePin" method="post" novalidate>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="NewPin.Label" class="form-label fw-semibold small mb-1">Area Label</label>
+                            <input asp-for="NewPin.Label" class="form-control ka-auth-input" placeholder="e.g. Home, PUP Campus" />
+                        </div>
+                        <div class="col-md-6">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label asp-for="NewPin.RadiusMeters" class="form-label fw-semibold small mb-0">Radius</label>
+                                <span id="radiusDisplay" class="small fw-bold" style="color:#E61E3C;">@Model.NewPin.RadiusMeters m</span>
+                            </div>
+                            <input asp-for="NewPin.RadiusMeters" type="range" class="ka-range-red" min="100" max="1000" step="50" />
+                            <div class="d-flex justify-content-between small mt-1" style="color:#6B7280;font-size:11px;">
+                                <span>100m</span><span>500m</span><span>1000m</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 align-items-end">
+                        <div class="col-4">
+                            <label asp-for="NewPin.Latitude" class="form-label small mb-1" style="color:#6B7280;">Latitude</label>
+                            <input asp-for="NewPin.Latitude" type="number" step="any" class="form-control ka-auth-input" placeholder="Click map" readonly />
+                        </div>
+                        <div class="col-4">
+                            <label asp-for="NewPin.Longitude" class="form-label small mb-1" style="color:#6B7280;">Longitude</label>
+                            <input asp-for="NewPin.Longitude" type="number" step="any" class="form-control ka-auth-input" placeholder="Click map" readonly />
+                        </div>
+                        <div class="col-4">
+                            <button type="submit" class="ka-btn-red w-100" style="height:39px;">Save</button>
+                        </div>
+                    </div>
+                    <div id="alertPinError" class="ka-val-summary mt-2 d-none" style="font-size:11.5px;" role="alert"></div>
+                </form>
+            }
+            else
+            {
+                <div class="p-3 rounded-3 border mb-0 small" style="background:#F8FAFC;color:#4B5563;" role="status">
+                    Limit reached. Delete a pin below to add another.
+                </div>
+            }
         </div>
 
-        <div class="card shadow-sm border-0">
-            <div class="card-body p-4">
-                <h2 class="h5 mb-3">Saved Alert Pins (@Model.Subscriptions.Count / @Model.MaxPins)</h2>
-
-                @if (!Model.Subscriptions.Any())
-                {
-                    <p class="text-muted small mb-0">No alert areas saved yet. Click anywhere on the map above to add one!</p>
-                }
-                else
-                {
-                    <div class="list-group list-group-flush">
-                        @foreach (var sub in Model.Subscriptions)
-                        {
-                            <div class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2">
-                                <div>
-                                    <div class="fw-semibold">
-                                        @sub.Label
-                                        <span class="badge bg-info text-dark ms-1">@sub.RadiusMeters m</span>
-                                    </div>
-                                    <div class="small text-muted">
-                                        @sub.Latitude.ToString("F5"), @sub.Longitude.ToString("F5")
-                                    </div>
+        <div class="ka-card">
+            <h2 class="h6 fw-bold mb-3" style="color:#000;">Saved Alert Pins (@Model.Subscriptions.Count / @Model.MaxPins)</h2>
+            @if (!Model.Subscriptions.Any())
+            {
+                <p class="small mb-0" style="color:#6B7280;">No alert areas saved yet. Click on the map above to add one.</p>
+            }
+            else
+            {
+                <div class="d-flex flex-column gap-2">
+                    @foreach (var sub in Model.Subscriptions)
+                    {
+                        <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                            <div>
+                                <div class="fw-bold small" style="color:#000;">
+                                    @sub.Label
+                                    <span class="ka-pill-status ms-1">@sub.RadiusMeters m</span>
                                 </div>
-                                <form asp-controller="Alerts" asp-action="DeletePin" asp-route-id="@sub.Id" method="post">
-                                    <button type="submit" class="btn btn-sm btn-outline-danger"
-                                            onclick="return confirm('Remove this alert area?');">
-                                        Delete
-                                    </button>
-                                </form>
+                                <div class="small" style="color:#6B7280;">@sub.Latitude.ToString("F5"), @sub.Longitude.ToString("F5")</div>
                             </div>
-                        }
-                    </div>
-                }
-            </div>
+                            <button type="button"
+                                    class="ka-btn-outline-red py-1 px-3"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#deleteAlertModal"
+                                    data-pin-id="@sub.Id"
+                                    data-pin-label="@sub.Label">
+                                Delete
+                            </button>
+                        </div>
+                    }
+                </div>
+            }
         </div>
     </div>
 
     <div class="col-12 col-lg-5">
-        <div class="card shadow-sm border-0">
-            <div class="card-body p-4">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h2 class="h5 mb-0">Notification Inbox</h2>
-                    @if (Model.UnreadCount > 0)
+        <div class="ka-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 fw-bold mb-0" style="color:#000;">Notification Inbox</h2>
+                <span id="inboxUnreadLabel" class="small @(Model.UnreadCount > 0 ? "" : "d-none")" style="color:#6B7280;">@Model.UnreadCount unread</span>
+            </div>
+
+            @if (!Model.Notifications.Any())
+            {
+                <p class="small mb-0" style="color:#6B7280;">No alerts yet. Critical hazards verified inside your saved areas will appear here.</p>
+            }
+            else
+            {
+                <div class="d-flex flex-column gap-3">
+                    @foreach (var notif in Model.Notifications)
                     {
-                        <span class="badge bg-danger">@Model.UnreadCount unread</span>
+                        <div class="p-3 rounded-3 border notification-item"
+                             style="background:@(notif.IsRead ? "#FFFFFF" : "#FEF2F4");border-color:@(notif.IsRead ? "#E5E7EB" : "rgba(230,30,60,0.28)") !important;"
+                             data-notification-id="@notif.Id"
+                             data-is-read="@notif.IsRead.ToString().ToLower()">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div>
+                                    <div class="@(notif.IsRead ? "" : "fw-bold") small notification-message" style="color:#000;line-height:1.45;">@notif.Message</div>
+                                    <div class="small mt-1 relative-time" style="color:#6B7280;font-size:11.5px;"
+                                         data-timestamp="@notif.CreatedAt.ToString("O")">
+                                        @notif.CreatedAt.ToString("MMM d, yyyy HH:mm") UTC
+                                    </div>
+                                </div>
+                                @if (!notif.IsRead)
+                                {
+                                    <span class="small fw-bold unread-indicator" style="color:#E61E3C;font-size:11.5px;">New</span>
+                                }
+                            </div>
+                            <div class="d-flex align-items-center gap-3 mt-3">
+                                <a asp-controller="Hazards" asp-action="Details" asp-route-id="@notif.HazardId"
+                                   class="notif-view-btn @(notif.IsRead ? "ka-btn-quiet ka-btn-quiet-red" : "ka-btn-red")" style="padding:6px 14px;font-size:12px;">View Hazard</a>
+                                @if (!notif.IsRead)
+                                {
+                                    <form asp-controller="Alerts" asp-action="MarkAsRead" asp-route-id="@notif.Id" method="post" class="mark-read-form">
+                                        <button type="submit" class="ka-btn-text-dark mark-read-btn" style="font-size:12px;">Mark as Read</button>
+                                    </form>
+                                }
+                            </div>
+                        </div>
                     }
                 </div>
-
-                @if (!Model.Notifications.Any())
-                {
-                    <p class="text-muted small mb-0">No alerts yet. You'll be notified here when a Critical hazard is verified inside one of your saved areas.</p>
-                }
-                else
-                {
-                    <div class="list-group list-group-flush">
-                        @foreach (var notif in Model.Notifications)
-                        {
-                            <div class="list-group-item px-2 py-3 rounded mb-2 notification-item @(notif.IsRead ? "bg-white" : "bg-light border-start border-4 border-danger")"
-                                data-notification-id="@notif.Id"
-                                data-is-read="@notif.IsRead.ToString().ToLower()">
-                                <div class="d-flex justify-content-between align-items-start gap-2">
-                                    <div>
-                                        <div class="@(notif.IsRead ? "" : "fw-semibold") small notification-message">@notif.Message</div>
-                                        <div class="text-muted small mt-1 relative-time"
-                                            data-timestamp="@notif.CreatedAt.ToString("O")">
-                                            @notif.CreatedAt.ToString("MMM d, yyyy HH:mm") UTC
-                                        </div>
-                                    </div>
-                                    @if (!notif.IsRead)
-                                    {
-                                        <span class="badge bg-danger unread-indicator">New</span>
-                                    }
-                                </div>
-
-                                <div class="d-flex gap-2 mt-2">
-                                    <a asp-controller="Hazards" asp-action="Details" asp-route-id="@notif.HazardId"
-                                    class="btn btn-sm btn-outline-primary">
-                                        View Hazard
-                                    </a>
-                                    @if (!notif.IsRead)
-                                    {
-                                        <form asp-controller="Alerts" asp-action="MarkAsRead" asp-route-id="@notif.Id"
-                                            method="post" class="mark-read-form">
-                                            <button type="submit" class="btn btn-sm btn-outline-secondary mark-read-btn">Mark as Read</button>
-                                        </form>
-                                    }
-                                </div>
-                            </div>
-                        }
-                    </div>
-                }
-            </div>
+            }
         </div>
     </div>
 </div>
 
 <script type="application/json" id="existingPinsData">@Html.Raw(savedPinsJson)</script>
 
+<div class="modal fade" id="deleteAlertModal" tabindex="-1" aria-labelledby="deleteAlertModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow p-2">
+            <div class="modal-header border-bottom-0 pb-2 px-4 pt-3">
+                <h5 class="modal-title fw-bold" style="font-size:17px;color:#000;" id="deleteAlertModalLabel">Delete Alert Area</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body px-4 pt-1 pb-3" style="font-size:13.5px;line-height:1.55;color:#4B5563;">
+                Remove <strong id="deleteAlertLabel" style="color:#000;">this alert area</strong>? You will no longer receive Critical alerts for this location.
+            </div>
+            <div class="modal-footer border-top-0 px-4 pt-1 pb-3 gap-2">
+                <button type="button" class="ka-btn-quiet py-2 px-4" data-bs-dismiss="modal">Cancel</button>
+                <form id="deleteAlertForm" asp-controller="Alerts" asp-action="DeletePin" method="post">
+                    <input type="hidden" name="id" id="deleteAlertId" value="" />
+                    <button type="submit" class="ka-btn-red py-2 px-4">Delete</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
-    <partial name="_ValidationScriptsPartial" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
             integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
             crossorigin=""></script>
     <script src="~/js/alert-pins.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            const modal = document.getElementById('deleteAlertModal');
+            if (modal) {
+                modal.addEventListener('show.bs.modal', function (event) {
+                    const btn = event.relatedTarget;
+                    if (!btn) return;
+                    document.getElementById('deleteAlertId').value = btn.getAttribute('data-pin-id') || '';
+                    document.getElementById('deleteAlertLabel').textContent = btn.getAttribute('data-pin-label') || 'this alert area';
+                });
+            }
+
+            const form = document.getElementById('alertPinForm');
+            if (!form) return;
+            const labelEl = document.getElementById('NewPin_Label');
+            const latEl = document.getElementById('NewPin_Latitude');
+            const lngEl = document.getElementById('NewPin_Longitude');
+            const errEl = document.getElementById('alertPinError');
+
+            function refreshAlertErr() {
+                const anyErr = [labelEl, latEl, lngEl].some(el => el && el.classList.contains('ka-input-error'));
+                if (!anyErr && errEl) errEl.classList.add('d-none');
+            }
+
+            if (labelEl) {
+                labelEl.addEventListener('input', () => {
+                    if (labelEl.value.trim()) {
+                        labelEl.classList.remove('ka-input-error');
+                        refreshAlertErr();
+                    }
+                });
+            }
+
+            [latEl, lngEl].forEach(el => {
+                if (!el) return;
+                el.addEventListener('change', () => {
+                    if (latEl.value.trim() && lngEl.value.trim()) {
+                        latEl.classList.remove('ka-input-error');
+                        lngEl.classList.remove('ka-input-error');
+                        refreshAlertErr();
+                    }
+                });
+            });
+
+            form.addEventListener('submit', function (e) {
+                const missingLabel = !labelEl || !labelEl.value.trim();
+                const missingPin = !latEl || !lngEl || !latEl.value.trim() || !lngEl.value.trim();
+                if (labelEl) labelEl.classList.toggle('ka-input-error', missingLabel);
+                if (latEl) latEl.classList.toggle('ka-input-error', missingPin);
+                if (lngEl) lngEl.classList.toggle('ka-input-error', missingPin);
+
+                if (missingLabel || missingPin) {
+                    e.preventDefault();
+                    errEl.textContent = missingPin && !missingLabel
+                        ? 'Please pin a location.'
+                        : 'Please fill in all required fields.';
+                    errEl.classList.remove('d-none');
+                }
+            });
+        })();
+    </script>
 }

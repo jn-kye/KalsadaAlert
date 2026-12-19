@@ -1,0 +1,89 @@
+@page
+@model KalsadaAlert.Areas.Identity.Pages.Account.Manage.IndexModel
+@{
+    ViewData["Title"] = "Account Settings";
+}
+
+<div class="ka-stage-header">
+    <div>
+        <h1 class="ka-stage-title">Account Settings</h1>
+    </div>
+    <span class="ka-stage-sub mb-0">Manage your profile, password, and privacy settings</span>
+</div>
+
+@if (!string.IsNullOrEmpty(Model.StatusMessage) && Model.StatusMessage.StartsWith("Error"))
+{
+    <div class="alert alert-danger alert-dismissible fade show mb-3" role="alert">
+        @Model.StatusMessage
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="row g-3 flex-grow-1">
+    <div class="col-12 col-lg-3">
+        <div class="ka-card p-3 h-100">
+            <nav class="d-flex flex-column gap-1" aria-label="Account sections">
+                <a class="ka-acct-nav-item active" asp-page="./Index">Profile</a>
+                <a class="ka-acct-nav-item" asp-page="./Email">Email</a>
+                <a class="ka-acct-nav-item" asp-page="./ChangePassword">Password</a>
+                <a class="ka-acct-nav-item" asp-page="./PersonalData">Personal Data</a>
+            </nav>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-9">
+        <div class="ka-card h-100 d-flex flex-column">
+            <!-- Exact Figma Layout: Avatar + Name grouped on left (16px gap), Role label rightmost -->
+            <div class="ka-profile-header">
+                <div class="ka-profile-identity">
+                    <div class="ka-avatar-lg">@Model.Initials</div>
+                    <div>
+                        <div class="fw-bold" style="font-size:16px;color:#000;">
+                            @(string.IsNullOrWhiteSpace(Model.Input.DisplayName) ? Model.Email : Model.Input.DisplayName)
+                        </div>
+                        <div class="small" style="color:#6B7280;">
+                            @Model.Email &middot; Joined @Model.CreatedAt.ToString("MMM d, yyyy")
+                        </div>
+                    </div>
+                </div>
+                <span class="small fw-semibold" style="color:#6B7280;padding-right:14px;">@Model.RoleLabel</span>
+            </div>
+
+            <form id="profile-form" method="post" class="d-flex flex-column flex-grow-1">
+                <div asp-validation-summary="ModelOnly" class="text-danger small mb-2" role="alert"></div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold small mb-1" style="color:#000;">Email / Username</label>
+                        <input value="@Model.Email" class="form-control ka-auth-input" style="color:#6B7280;" disabled />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Input.DisplayName" class="form-label fw-semibold small mb-1" style="color:#000;">Display Name</label>
+                        <input asp-for="Input.DisplayName" class="form-control ka-auth-input" placeholder="Juan Dela Cruz" />
+                        <span asp-validation-for="Input.DisplayName" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label asp-for="Input.PhoneNumber" class="form-label fw-semibold small mb-1" style="color:#000;">Phone Number <span style="color:#9CA3AF;font-weight:400;">(Optional)</span></label>
+                        <input asp-for="Input.PhoneNumber" class="form-control ka-auth-input" placeholder="09XX XXX XXXX" />
+                        <span asp-validation-for="Input.PhoneNumber" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold small mb-1" style="color:#000;">Data Privacy Consent</label>
+                        <input value="Accepted · @Model.ConsentAt.ToString("MMM d, yyyy") (RA 10173)" class="form-control ka-auth-input" style="color:#000;" disabled />
+                    </div>
+                </div>
+
+                <div class="mt-auto pt-3 border-top d-flex justify-content-end">
+                    <button id="update-profile-button" type="submit" class="ka-btn-red px-4">Save changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
