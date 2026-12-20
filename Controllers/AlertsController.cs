@@ -91,6 +91,26 @@ namespace KalsadaAlert.Controllers
         }
 
         [HttpGet]
+        public async Task<IActionResult> Open(int id)
+        {
+            var userId = userManager.GetUserId(User);
+            if (string.IsNullOrEmpty(userId))
+                return Challenge();
+
+            var notifications = await notificationService.GetUserNotificationsAsync(userId);
+            var target = notifications.FirstOrDefault(n => n.Id == id);
+            if (target is null)
+                return RedirectToAction(nameof(Index));
+
+            if (!target.IsRead)
+            {
+                await notificationService.MarkAsReadAsync(id, userId);
+            }
+
+            return RedirectToAction("Details", "Hazards", new { id = target.HazardId });
+        }
+
+        [HttpGet]
         public async Task<IActionResult> UnreadCount()
         {
             var userId = userManager.GetUserId(User);
@@ -99,6 +119,27 @@ namespace KalsadaAlert.Controllers
 
             var count = await notificationService.GetUnreadCountAsync(userId);
             return Json(new { count });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> LatestUnread()
+        {
+            var userId = userManager.GetUserId(User);
+            if (string.IsNullOrEmpty(userId))
+                return Unauthorized();
+
+            var notifications = await notificationService.GetUserNotificationsAsync(userId);
+            var latest = notifications.FirstOrDefault(n => !n.IsRead);
+            if (latest is null)
+                return Json(new { hasAlert = false });
+
+            return Json(new
+            {
+                hasAlert = true,
+                id = latest.Id,
+                hazardId = latest.HazardId,
+                message = latest.Message
+            });
         }
     }
 }

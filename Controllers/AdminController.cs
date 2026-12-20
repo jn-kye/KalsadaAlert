@@ -22,7 +22,8 @@ public class AdminController(
     public async Task<IActionResult> Dashboard(
         HazardStatus? status = null,
         HazardSeverity? severity = null,
-        bool onlyOverdue = false)
+        bool onlyOverdue = false,
+        string? search = null)
     {
         var now = DateTime.UtcNow;
 
@@ -60,6 +61,26 @@ public class AdminController(
                 && h.DueAt < now);
         }
 
+        var trimmedSearch = search?.Trim();
+        if (!string.IsNullOrWhiteSpace(trimmedSearch))
+        {
+            var term = trimmedSearch.ToLower();
+            var parsedId = int.TryParse(term.TrimStart('#'), out var idVal) ? idVal : (int?)null;
+            var matchingTypes = Enum.GetValues<HazardType>()
+                .Where(t =>
+                    t.ToString().ToLower().Contains(term) ||
+                    KalsadaAlert.Helpers.HazardDisplayHelper.FormatHazardType(t).ToLower().Contains(term))
+                .ToList();
+
+            query = query.Where(h =>
+                (parsedId.HasValue && h.Id == parsedId.Value) ||
+                matchingTypes.Contains(h.HazardType) ||
+                (h.LocationNote != null && h.LocationNote.ToLower().Contains(term)) ||
+                (h.Description != null && h.Description.ToLower().Contains(term)) ||
+                (h.ResponsibleOffice != null && h.ResponsibleOffice.ToLower().Contains(term)) ||
+                (h.StaffNote != null && h.StaffNote.ToLower().Contains(term)));
+        }
+
         var hazards = await query
             .OrderByDescending(h => h.Severity)
             .ThenByDescending(h => h.CreatedAt)
@@ -90,6 +111,7 @@ public class AdminController(
             SelectedStatus = status,
             SelectedSeverity = severity,
             OnlyOverdue = onlyOverdue,
+            SearchQuery = trimmedSearch,
             Hazards = hazards
         };
 

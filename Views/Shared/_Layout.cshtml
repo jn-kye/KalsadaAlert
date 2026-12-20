@@ -21,14 +21,6 @@
     bool isRegisterPage = currentPage.Contains("/Account/Register", StringComparison.OrdinalIgnoreCase);
     bool showRail = !isLoginPage && !isRegisterPage;
 
-    var qSeverity = Context.Request.Query["severity"].ToString();
-    var qStatus = Context.Request.Query["status"].ToString();
-    var qOverdue = Context.Request.Query["onlyOverdue"].ToString();
-    bool isOverdueFilter = isListPage && string.Equals(qOverdue, "true", StringComparison.OrdinalIgnoreCase);
-    bool isCriticalFilter = isListPage && !isOverdueFilter && string.Equals(qSeverity, "Critical", StringComparison.OrdinalIgnoreCase);
-    bool isRepairedFilter = isListPage && !isOverdueFilter && !isCriticalFilter && string.Equals(qStatus, "Repaired", StringComparison.OrdinalIgnoreCase);
-    bool isActiveFilter = isListPage && !isCriticalFilter && !isOverdueFilter && !isRepairedFilter;
-
     List<AlertSubscription> sidebarAlerts = new();
     string navDisplayName = "";
     string navInitials = "U";
@@ -68,7 +60,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Kalsada Alert</title>
-    <link rel="icon" type="image/jpeg" href="~/images/kalsadaalert-logo.jpg" />
+    <link rel="icon" type="image/png" href="~/images/kalsadaalert-favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -86,64 +78,24 @@
                         <img src="~/images/kalsadaalert-logo.jpg" alt="Kalsada Alert Logo" />
                         <span class="ka-brand-name">Kalsada Alert</span>
                     </a>
-
-                    <form method="get" asp-area="" asp-controller="Home" asp-action="List" class="ka-search-pill">
-                        <input type="text" name="search" placeholder="Search landmark..." aria-label="Search landmark" />
-                        <button type="submit" aria-label="Search">
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
-                        </button>
-                    </form>
                 </div>
 
-                <nav class="ka-nav-links" aria-label="Primary navigation">
-                    <a class="ka-nav-link @(isMapPage ? "active" : "")" asp-area="" asp-controller="Home" asp-action="Index">Map</a>
-                    <a class="ka-nav-link @(isListPage ? "active" : "")" asp-area="" asp-controller="Home" asp-action="List">Hazards</a>
-                    @if (isAuth && !isAdmin)
-                    {
-                        <a class="ka-nav-link @(isAlertsPage ? "active" : "")" asp-area="" asp-controller="Alerts" asp-action="Index">
-                            My Alerts
-                            <span id="unread-alerts-badge" class="badge rounded-pill bg-danger d-none">0</span>
-                        </a>
-                    }
-                    @if (isAdmin)
-                    {
-                        <a class="ka-nav-link @(isAdminDash ? "active" : "")" asp-area="" asp-controller="Admin" asp-action="Dashboard">Admin</a>
-                        <a class="ka-nav-link @(isAdminLog ? "active" : "")" asp-area="" asp-controller="Admin" asp-action="Notifications">Log</a>
-                    }
-                </nav>
-
-                @if (isAuth)
-                {
-                    @if (isMapPage)
-                    {
-                        <div class="ka-top-right-pill">
-                            <label class="ka-pill-item active mb-0" for="toggleVerifiedPins" id="pillVerifiedLabel">
-                                <input class="d-none" type="checkbox" id="toggleVerifiedPins" checked />
-                                <span class="ka-pill-dot"><span class="ka-pill-dot-inner"></span></span>
-                                <span>Verified</span>
-                            </label>
-                            <label class="ka-pill-item mb-0" for="toggleUnverifiedPins" id="pillUnverifiedLabel">
-                                <input class="d-none" type="checkbox" id="toggleUnverifiedPins" />
-                                <span class="ka-pill-dot"><span class="ka-pill-dot-inner"></span></span>
-                                <span>Unverified</span>
-                            </label>
-                        </div>
-                    }
-                    else
+                <div class="ka-topbar-right">
+                    @if (isAuth)
                     {
                         <a class="ka-user-chip" asp-area="Identity" asp-page="/Account/Manage/Index" title="Account Settings">
                             <span class="ka-user-chip-avatar">@navInitials</span>
                             <span class="ka-user-chip-name">@navDisplayName</span>
                         </a>
                     }
-                }
-                else
-                {
-                    <div class="ka-guest-actions">
-                        <a class="ka-btn-red ka-guest-login" asp-area="Identity" asp-page="/Account/Login">Login</a>
-                        <a class="ka-guest-register" asp-area="Identity" asp-page="/Account/Register">Register</a>
-                    </div>
-                }
+                    else
+                    {
+                        <div class="ka-guest-actions">
+                            <a class="ka-btn-red ka-guest-login" asp-area="Identity" asp-page="/Account/Login">Login</a>
+                            <a class="ka-guest-register" asp-area="Identity" asp-page="/Account/Register">Register</a>
+                        </div>
+                    }
+                </div>
             </header>
 
             <!-- Main Workspace -->
@@ -167,53 +119,47 @@
                         </div>
 
                         <div class="ka-rail-group">
-                            <a class="ka-rail-btn @(isActiveFilter ? "active" : "")" asp-area="" asp-controller="Home" asp-action="List" title="Active Hazards">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="2" fill="currentColor" /></svg>
-                                <span class="ka-rail-label">Active Hazards</span>
+                            <a class="ka-rail-btn @(isMapPage ? "active" : "")" asp-area="" asp-controller="Home" asp-action="Index" title="Map">
+                                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" /><line x1="8" y1="2" x2="8" y2="18" /><line x1="16" y1="6" x2="16" y2="22" /></svg>
+                                <span class="ka-rail-label">Map</span>
                             </a>
 
-                            <a class="ka-rail-btn @(isCriticalFilter ? "active" : "")" asp-area="" asp-controller="Home" asp-action="List" asp-route-severity="Critical" title="Critical Hazards">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" /></svg>
-                                <span class="ka-rail-label">Critical</span>
+                            <a class="ka-rail-btn @(isListPage ? "active" : "")" asp-area="" asp-controller="Home" asp-action="List" title="Hazards">
+                                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="2.2" fill="currentColor" /></svg>
+                                <span class="ka-rail-label">Hazards</span>
                             </a>
-
-                            <a class="ka-rail-btn @(isOverdueFilter ? "active" : "")" asp-area="" asp-controller="Home" asp-action="List" asp-route-onlyOverdue="true" title="Overdue Hazards">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="8" /><path d="M12 8v4l2.5 2" /></svg>
-                                <span class="ka-rail-label">Overdue</span>
-                            </a>
-
-                            <a class="ka-rail-btn @(isRepairedFilter ? "active" : "")" asp-area="" asp-controller="Home" asp-action="List" asp-route-status="Repaired" title="Repaired Hazards">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5" /></svg>
-                                <span class="ka-rail-label">Repaired</span>
-                            </a>
-
-                            <div class="ka-rail-divider"></div>
 
                             @if (isAuth)
                             {
                                 @if (!isAdmin)
                                 {
                                     <a class="ka-rail-btn @(isAlertsPage ? "active" : "")" asp-area="" asp-controller="Alerts" asp-action="Index" title="Alert Areas">
-                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
+                                        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" /><circle cx="12" cy="10" r="3" /></svg>
                                         <span class="ka-rail-label">Alert Areas</span>
+                                        <span id="unread-alerts-badge" class="ka-rail-badge d-none">0</span>
                                     </a>
 
                                     <a class="ka-rail-btn @(isMyReportsPage ? "active" : "")" asp-area="" asp-controller="Hazards" asp-action="MyReports" title="My Reports">
-                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="16" rx="2" /><line x1="9" y1="9" x2="15" y2="9" /><line x1="9" y1="13" x2="15" y2="13" /></svg>
+                                        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="16" rx="2" /><line x1="9" y1="9" x2="15" y2="9" /><line x1="9" y1="13" x2="15" y2="13" /></svg>
                                         <span class="ka-rail-label">My Reports</span>
                                     </a>
                                 }
 
                                 @if (isAdmin)
                                 {
-                                    <a class="ka-rail-btn @(isAdminDash || isAdminLog ? "active" : "")" asp-area="" asp-controller="Admin" asp-action="Dashboard" title="Admin Panel">
-                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>
+                                    <a class="ka-rail-btn @(isAdminDash ? "active" : "")" asp-area="" asp-controller="Admin" asp-action="Dashboard" title="Admin Panel">
+                                        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>
                                         <span class="ka-rail-label">Admin Panel</span>
+                                    </a>
+
+                                    <a class="ka-rail-btn @(isAdminLog ? "active" : "")" asp-area="" asp-controller="Admin" asp-action="Notifications" title="Notification Log">
+                                        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></svg>
+                                        <span class="ka-rail-label">Notification Log</span>
                                     </a>
                                 }
 
                                 <a class="ka-rail-btn @(isAccountPage ? "active" : "")" asp-area="Identity" asp-page="/Account/Manage/Index" title="Account">
-                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
+                                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
                                     <span class="ka-rail-label">Account</span>
                                 </a>
                             }
@@ -269,9 +215,15 @@
                     setTimeout(() => window.dispatchEvent(new Event('resize')), 220);
                 });
             }
-            if (!window.location.pathname.toLowerCase().startsWith('/hazards/details')) {
+            const lowerPath = window.location.pathname.toLowerCase();
+            if (!lowerPath.startsWith('/hazards/details') && !lowerPath.startsWith('/identity/account/')) {
                 sessionStorage.setItem('kaBackUrl', window.location.pathname + window.location.search);
             }
+            window.addEventListener('pageshow', function (event) {
+                if (event.persisted) {
+                    window.location.reload();
+                }
+            });
             const verifiedCheckbox = document.getElementById('toggleVerifiedPins');
             const verifiedLabel = document.getElementById('pillVerifiedLabel');
             if (verifiedCheckbox && verifiedLabel) {

@@ -73,7 +73,6 @@ namespace KalsadaAlert.Data
 
             var hazards = new List<Hazard>
             {
-                // 1. Overdue Critical OpenManhole (Verified 5 days ago, Due 2 days ago)
                 new()
                 {
                     HazardType = HazardType.OpenManhole,
@@ -91,7 +90,6 @@ namespace KalsadaAlert.Data
                     CreatedAt = now.AddDays(-6),
                     UpdatedAt = now.AddDays(-5)
                 },
-                // 2. Active Critical CollapsedPavement (Forwarded to DPWH)
                 new()
                 {
                     HazardType = HazardType.CollapsedPavement,
@@ -111,7 +109,6 @@ namespace KalsadaAlert.Data
                     CreatedAt = now.AddDays(-2),
                     UpdatedAt = now.AddDays(-1)
                 },
-                // 3. High DeepPothole (Verified, within countdown)
                 new()
                 {
                     HazardType = HazardType.DeepPothole,
@@ -129,7 +126,6 @@ namespace KalsadaAlert.Data
                     CreatedAt = now.AddDays(-3),
                     UpdatedAt = now.AddDays(-2)
                 },
-                // 4. Medium BrokenSidewalk (Forwarded to City Engineering Office)
                 new()
                 {
                     HazardType = HazardType.BrokenSidewalk,
@@ -148,7 +144,6 @@ namespace KalsadaAlert.Data
                     CreatedAt = now.AddDays(-5),
                     UpdatedAt = now.AddDays(-3)
                 },
-                // 5. Unverified Reported OpenManhole (2 confirmations — 1 away from auto-verify!)
                 new()
                 {
                     HazardType = HazardType.OpenManhole,
@@ -164,7 +159,6 @@ namespace KalsadaAlert.Data
                     CreatedAt = now.AddHours(-12),
                     UpdatedAt = now.AddHours(-12)
                 },
-                // 6. Low DeepPothole (Repaired)
                 new()
                 {
                     HazardType = HazardType.DeepPothole,
@@ -185,7 +179,6 @@ namespace KalsadaAlert.Data
                     CreatedAt = now.AddDays(-11),
                     UpdatedAt = now.AddDays(-1)
                 },
-                // 7. Rejected BrokenSidewalk (must stay hidden from public map/list)
                 new()
                 {
                     HazardType = HazardType.BrokenSidewalk,
@@ -201,6 +194,75 @@ namespace KalsadaAlert.Data
                     StaffNote = "Unable to locate hazard on site inspection.",
                     CreatedAt = now.AddDays(-4),
                     UpdatedAt = now.AddDays(-3)
+                },
+                new()
+                {
+                    HazardType = HazardType.CollapsedPavement,
+                    Severity = HazardSeverity.High,
+                    Latitude = 14.6012,
+                    Longitude = 121.0145,
+                    LocationNote = "Ramon Magsaysay Blvd. near V. Mapa LRT",
+                    Description = "Severely cracked and sinking asphalt along the outer lane.",
+                    PhotoPath = "/uploads/sample-collapsed2.jpg",
+                    Status = HazardStatus.Verified,
+                    ReporterId = citizen2.Id,
+                    ConfirmationCount = 3,
+                    VerifiedAt = now.AddDays(-10),
+                    DueAt = now.AddDays(-3),
+                    CreatedAt = now.AddDays(-11),
+                    UpdatedAt = now.AddDays(-10)
+                },
+                new()
+                {
+                    HazardType = HazardType.DeepPothole,
+                    Severity = HazardSeverity.Critical,
+                    Latitude = 14.5955,
+                    Longitude = 121.0138,
+                    LocationNote = "P. Sanchez St. near Sta. Mesa Market",
+                    Description = "Wide, deep pothole in the middle of the intersection posing danger to riders.",
+                    PhotoPath = "/uploads/sample-pothole2.jpg",
+                    Status = HazardStatus.Verified,
+                    ReporterId = citizen3.Id,
+                    ConfirmationCount = 4,
+                    VerifiedAt = now.AddDays(-1),
+                    DueAt = now.AddDays(2),
+                    CreatedAt = now.AddDays(-2),
+                    UpdatedAt = now.AddDays(-1)
+                },
+                new()
+                {
+                    HazardType = HazardType.BrokenSidewalk,
+                    Severity = HazardSeverity.Medium,
+                    Latitude = 14.6006,
+                    Longitude = 121.0119,
+                    LocationNote = "Altura St. corner Ramon Magsaysay Blvd.",
+                    Description = "Broken concrete sidewalk slabs creating a tripping hazard for pedestrians.",
+                    PhotoPath = "/uploads/sample-sidewalk2.jpg",
+                    Status = HazardStatus.Reported,
+                    ReporterId = citizen1.Id,
+                    ConfirmationCount = 1,
+                    CreatedAt = now.AddHours(-6),
+                    UpdatedAt = now.AddHours(-6)
+                },
+                new()
+                {
+                    HazardType = HazardType.CollapsedPavement,
+                    Severity = HazardSeverity.Medium,
+                    Latitude = 14.6021,
+                    Longitude = 121.0156,
+                    LocationNote = "Santol St. near UERM",
+                    Description = "Previously collapsed road section patched with fresh asphalt.",
+                    PhotoPath = "/uploads/sample-repaired2.jpg",
+                    Status = HazardStatus.Repaired,
+                    ReporterId = citizen2.Id,
+                    ConfirmationCount = 3,
+                    ResponsibleOffice = "DPWH",
+                    VerifiedAt = now.AddDays(-12),
+                    DueAt = now.AddDays(2),
+                    RepairedAt = now.AddDays(-2),
+                    StaffNote = "Resurfaced and reopened to traffic.",
+                    CreatedAt = now.AddDays(-13),
+                    UpdatedAt = now.AddDays(-2)
                 }
             };
 

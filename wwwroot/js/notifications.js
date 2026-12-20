@@ -128,8 +128,93 @@ async function handleMarkAsReadSubmit(event) {
     }
 }
 
+function parseCompactAlert(message) {
+    // Converts "Critical Hazard Verified within 120m: Open Manhole" -> "Open Manhole · 120m away"
+    const match = /within\s+(\d+m):\s*(.+)$/i.exec(message || "");
+    if (match) {
+        return `${match[2]} · ${match[1]} away`;
+    }
+    return message || "Critical hazard nearby";
+}
+
+function showAlertToast(alertData) {
+    if (!alertData || !alertData.id) return;
+
+    const storageKey = "kaShownAlertToasts";
+    let shown = [];
+    try {
+        shown = JSON.parse(sessionStorage.getItem(storageKey) || "[]");
+    } catch {
+        shown = [];
+    }
+
+    if (shown.includes(alertData.id)) return;
+    shown.push(alertData.id);
+    sessionStorage.setItem(storageKey, JSON.stringify(shown.slice(-20)));
+
+    const toast = document.createElement("div");
+    toast.className = "ka-alert-toast";
+    toast.setAttribute("role", "status");
+
+    const linkWrap = document.createElement("a");
+    linkWrap.href = `/Alerts/Open/${encodeURIComponent(alertData.id)}`;
+    linkWrap.className = "ka-alert-toast-body";
+
+    const tag = document.createElement("div");
+    tag.className = "ka-alert-toast-tag";
+    tag.textContent = "Critical Alert!";
+
+    const text = document.createElement("div");
+    text.className = "ka-alert-toast-text";
+    text.textContent = parseCompactAlert(alertData.message);
+
+    linkWrap.appendChild(tag);
+    linkWrap.appendChild(text);
+
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "ka-alert-toast-close";
+    closeBtn.setAttribute("aria-label", "Dismiss alert");
+    closeBtn.innerHTML = "&times;";
+
+    function dismiss() {
+        toast.classList.remove("show");
+        setTimeout(() => toast.remove(), 220);
+    }
+
+    closeBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        dismiss();
+    });
+
+    toast.appendChild(linkWrap);
+    toast.appendChild(closeBtn);
+    document.body.appendChild(toast);
+
+    requestAnimationFrame(() => toast.classList.add("show"));
+    setTimeout(dismiss, 8000);
+}
+
+async function checkLatestUnreadToast() {
+    if (window.location.pathname.toLowerCase().startsWith("/alerts")) return;
+    if (!document.getElementById("unread-alerts-badge")) return;
+
+    try {
+        const res = await fetch("/Alerts/LatestUnread", {
+            headers: { "X-Requested-With": "XMLHttpRequest" }
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data && data.hasAlert) {
+            showAlertToast(data);
+        }
+    } catch {
+    }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
     hydrateRelativeTimestamps();
     refreshUnreadAlertBadge();
+    checkLatestUnreadToast();
     document.addEventListener("submit", handleMarkAsReadSubmit);
 });

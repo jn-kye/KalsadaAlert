@@ -2,9 +2,6 @@ using KalsadaAlert.Models;
 
 namespace KalsadaAlert.Helpers
 {
-    /// <summary>
-    /// Shared display labels and Bootstrap badge classes for hazard views.
-    /// </summary>
     public static class HazardDisplayHelper
     {
         public static string FormatHazardType(HazardType type) => type switch

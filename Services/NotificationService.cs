@@ -35,7 +35,66 @@ namespace KalsadaAlert.Services
             context.AlertSubscriptions.Add(subscription);
             await context.SaveChangesAsync();
 
+            await DispatchExistingCriticalHazardsForSubscriptionAsync(subscription);
+
             return (true, null);
+        }
+
+        private async Task DispatchExistingCriticalHazardsForSubscriptionAsync(AlertSubscription subscription)
+        {
+            var activeCriticalHazards = await context.Hazards
+                .AsNoTracking()
+                .Where(h =>
+                    h.Severity == HazardSeverity.Critical &&
+                    (h.Status == HazardStatus.Verified || h.Status == HazardStatus.Forwarded) &&
+                    h.ReporterId != subscription.UserId)
+                .ToListAsync();
+
+            if (activeCriticalHazards.Count == 0)
+                return;
+
+            var existingHazardIds = (await context.AlertNotifications
+                .AsNoTracking()
+                .Where(n => n.UserId == subscription.UserId)
+                .Select(n => n.HazardId)
+                .ToListAsync())
+                .ToHashSet();
+
+            var now = DateTime.UtcNow;
+            var added = 0;
+
+            foreach (var hazard in activeCriticalHazards)
+            {
+                if (existingHazardIds.Contains(hazard.Id))
+                    continue;
+
+                var distance = GeoHelper.DistanceMeters(hazard.Latitude, hazard.Longitude, subscription.Latitude, subscription.Longitude);
+                if (distance <= subscription.RadiusMeters)
+                {
+                    var roundedMeters = (int)Math.Round(distance);
+                    var typeLabel = HazardDisplayHelper.FormatHazardType(hazard.HazardType);
+                    context.AlertNotifications.Add(new AlertNotification
+                    {
+                        HazardId = hazard.Id,
+                        UserId = subscription.UserId,
+                        Message = $"Critical Hazard Verified within {roundedMeters}m: {typeLabel}",
+                        IsRead = false,
+                        CreatedAt = now
+                    });
+                    added++;
+                }
+            }
+
+            if (added == 0)
+                return;
+
+            try
+            {
+                await context.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+            }
         }
 
         public async Task<(bool Success, string? ErrorMessage)>DeleteSubscriptionAsync(int id, string userId)

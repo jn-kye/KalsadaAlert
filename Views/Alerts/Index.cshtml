@@ -88,11 +88,14 @@
                     {
                         <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
                             <div>
-                                <div class="fw-bold small" style="color:#000;">
-                                    @sub.Label
-                                    <span class="ka-pill-status ms-1">@sub.RadiusMeters m</span>
+                                <div class="d-flex align-items-baseline gap-2">
+                                    <span class="fw-bold small" style="color:#000;">@sub.Label</span>
+                                    <span class="ka-card-inline-status" style="align-items:baseline;">
+                                        <span class="ka-card-status-dot" style="align-self:center;"></span>
+                                        <span>@sub.RadiusMeters m</span>
+                                    </span>
                                 </div>
-                                <div class="small" style="color:#6B7280;">@sub.Latitude.ToString("F5"), @sub.Longitude.ToString("F5")</div>
+                                <span class="ka-pill-status mt-1 d-inline-block" style="color:#6B7280;">@sub.Latitude.ToString("F5"), @sub.Longitude.ToString("F5")</span>
                             </div>
                             <button type="button"
                                     class="ka-btn-outline-red py-1 px-3"
@@ -122,37 +125,24 @@
             }
             else
             {
-                <div class="d-flex flex-column gap-3">
+                <div class="d-flex flex-column gap-2">
                     @foreach (var notif in Model.Notifications)
                     {
-                        <div class="p-3 rounded-3 border notification-item"
-                             style="background:@(notif.IsRead ? "#FFFFFF" : "#FEF2F4");border-color:@(notif.IsRead ? "#E5E7EB" : "rgba(230,30,60,0.28)") !important;"
-                             data-notification-id="@notif.Id"
-                             data-is-read="@notif.IsRead.ToString().ToLower()">
-                            <div class="d-flex justify-content-between align-items-start gap-2">
-                                <div>
-                                    <div class="@(notif.IsRead ? "" : "fw-bold") small notification-message" style="color:#000;line-height:1.45;">@notif.Message</div>
-                                    <div class="small mt-1 relative-time" style="color:#6B7280;font-size:11.5px;"
-                                         data-timestamp="@notif.CreatedAt.ToString("O")">
-                                        @notif.CreatedAt.ToString("MMM d, yyyy HH:mm") UTC
-                                    </div>
-                                </div>
-                                @if (!notif.IsRead)
-                                {
-                                    <span class="small fw-bold unread-indicator" style="color:#E61E3C;font-size:11.5px;">New</span>
-                                }
+                        var isUnread = !notif.IsRead;
+                        <a asp-controller="Alerts" asp-action="Open" asp-route-id="@notif.Id"
+                           class="ka-inbox-item @(isUnread ? "unread" : "read") notification-item"
+                           data-notification-id="@notif.Id"
+                           data-is-read="@notif.IsRead.ToString().ToLower()">
+                            <div class="notification-message @(isUnread ? "fw-bold" : "fw-normal")"
+                                 style="font-size:13.5px;line-height:1.45;color:@(isUnread ? "#000000" : "#6B7280");">
+                                @notif.Message
                             </div>
-                            <div class="d-flex align-items-center gap-3 mt-3">
-                                <a asp-controller="Hazards" asp-action="Details" asp-route-id="@notif.HazardId"
-                                   class="notif-view-btn @(notif.IsRead ? "ka-btn-quiet ka-btn-quiet-red" : "ka-btn-red")" style="padding:6px 14px;font-size:12px;">View Hazard</a>
-                                @if (!notif.IsRead)
-                                {
-                                    <form asp-controller="Alerts" asp-action="MarkAsRead" asp-route-id="@notif.Id" method="post" class="mark-read-form">
-                                        <button type="submit" class="ka-btn-text-dark mark-read-btn" style="font-size:12px;">Mark as Read</button>
-                                    </form>
-                                }
+                            <div class="mt-1 relative-time"
+                                 style="color:@(isUnread ? "#6B7280" : "#9CA3AF");font-size:10.5px;font-weight:400;"
+                                 data-timestamp="@notif.CreatedAt.ToString("O")">
+                                @notif.CreatedAt.ToString("MMM d, yyyy HH:mm") UTC
                             </div>
-                        </div>
+                        </a>
                     }
                 </div>
             }
