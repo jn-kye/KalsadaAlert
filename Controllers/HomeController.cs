@@ -18,7 +18,7 @@ public class HomeController(HazardService hazardService) : Controller
         HazardType? selectedType = null,
         HazardSeverity? severity = null,
         HazardSeverity? selectedSeverity = null,
-        HazardStatus? status = null,
+        string? status = null,
         HazardStatus? selectedStatus = null,
         string? search = null,
         string? searchQuery = null,
@@ -28,9 +28,30 @@ public class HomeController(HazardService hazardService) : Controller
         int page = 1,
         int? currentPage = null)
     {
-        var resolvedStatus = status ?? selectedStatus;
+        HazardStatus? resolvedStatus = selectedStatus;
+        bool resolvedOnlyOverdue = onlyOverdue;
+
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            if (string.Equals(status, "Overdue", StringComparison.OrdinalIgnoreCase))
+            {
+                resolvedOnlyOverdue = true;
+                resolvedStatus = null;
+            }
+            else if (string.Equals(status, "Unverified", StringComparison.OrdinalIgnoreCase))
+            {
+                resolvedStatus = HazardStatus.Reported;
+                resolvedOnlyOverdue = false;
+            }
+            else if (Enum.TryParse<HazardStatus>(status, ignoreCase: true, out var parsedStatus))
+            {
+                resolvedStatus = parsedStatus;
+                resolvedOnlyOverdue = false;
+            }
+        }
+
         var isAuthenticated = User.Identity?.IsAuthenticated ?? false;
-        var includeUnverified = isAuthenticated && (showUnverified || resolvedStatus == HazardStatus.Reported);
+        var includeUnverified = isAuthenticated && (showUnverified || resolvedStatus == HazardStatus.Reported || (!resolvedStatus.HasValue && !resolvedOnlyOverdue));
 
         var model = await hazardService.GetPagedHazardsAsync(
             type: type ?? selectedType,
@@ -40,20 +61,19 @@ public class HomeController(HazardService hazardService) : Controller
             sortBy: sortBy,
             showUnverified: includeUnverified,
             page: currentPage ?? page,
-            onlyOverdue: onlyOverdue);
+            onlyOverdue: resolvedOnlyOverdue);
 
         return View(model);
     }
 
     [HttpGet]
-    public async Task<IActionResult> MapPins(bool showUnverified = false)
+    public async Task<IActionResult> MapPins(bool showUnverified = false, bool includeRepaired = false)
     {
         var includeUnverified = showUnverified && (User.Identity?.IsAuthenticated ?? false);
 
-        var pins = await hazardService.GetMapPinsAsync(includeUnverified);
+        var pins = await hazardService.GetMapPinsAsync(includeUnverified, includeRepaired);
 
         return Json(pins);
-
     }
 
     public IActionResult Privacy()

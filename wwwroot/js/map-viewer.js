@@ -38,7 +38,11 @@ const map = L.map("hazard-map", {
     maxBoundsViscosity: 1.0
 }).setView([14.5979, 121.0108], 16);
 
-L.control.zoom({ position: "topright" }).addTo(map);
+L.control.zoom({
+    position: "bottomright",
+    zoomInText: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>',
+    zoomOutText: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12" /></svg>'
+}).addTo(map);
 
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
@@ -66,124 +70,125 @@ function isPinOverdue(pin) {
     return new Date(pin.dueAt).getTime() < Date.now();
 }
 
+function getSeverityBadgeClass(severity) {
+    switch (severity) {
+        case "Critical": return "badge-severity-critical";
+        case "High": return "badge-severity-high";
+        case "Medium": return "badge-severity-medium";
+        default: return "badge-severity-low";
+    }
+}
+
 function buildPopup(pin) {
     const card = document.createElement("div");
     card.className = "ka-popup-card";
 
-    const top = document.createElement("div");
-    top.className = "ka-popup-top";
-
-    const photoSlot = document.createElement("div");
-    photoSlot.className = "ka-popup-thumb-wrap";
+    const photoWrap = document.createElement("div");
+    photoWrap.className = "ka-popup-banner";
     if (pin.photoPath) {
         const img = document.createElement("img");
         img.src = pin.photoPath;
         img.alt = formatEnumLabel(pin.hazardType);
-        img.className = "ka-popup-thumb";
+        img.className = "ka-popup-banner-img";
         img.onerror = () => {
-            photoSlot.innerHTML = '<span class="ka-popup-thumb-fallback">Hazard<br/>Photo</span>';
+            img.remove();
+            const fb = document.createElement("span");
+            fb.className = "ka-popup-thumb-fallback";
+            fb.textContent = "Hazard Photo";
+            photoWrap.appendChild(fb);
         };
-        photoSlot.appendChild(img);
+        photoWrap.appendChild(img);
     } else {
-        photoSlot.innerHTML = '<span class="ka-popup-thumb-fallback">Hazard<br/>Photo</span>';
+        const fb = document.createElement("span");
+        fb.className = "ka-popup-thumb-fallback";
+        fb.textContent = "Hazard Photo";
+        photoWrap.appendChild(fb);
     }
-    top.appendChild(photoSlot);
 
-    const head = document.createElement("div");
-    head.className = "ka-popup-head";
+    const sevBadge = document.createElement("span");
+    sevBadge.className = `badge ka-popup-sev-badge ${getSeverityBadgeClass(pin.severity)}`;
+    sevBadge.textContent = pin.severity || "Unknown";
+    photoWrap.appendChild(sevBadge);
+
+    card.appendChild(photoWrap);
+
+    const body = document.createElement("div");
+    body.className = "ka-popup-body";
 
     const title = document.createElement("div");
     title.className = "ka-popup-title";
     title.textContent = formatEnumLabel(pin.hazardType);
-    head.appendChild(title);
+    body.appendChild(title);
 
-    const descText = pin.description || pin.locationNote || "Reported community road hazard.";
+    const descText = pin.locationNote || pin.description || "Reported community road hazard.";
     const desc = document.createElement("div");
     desc.className = "ka-popup-desc";
-    desc.textContent = descText.length > 72 ? `${descText.slice(0, 72)}…` : descText;
-    head.appendChild(desc);
-
-    const pill = document.createElement("span");
-    pill.className = "ka-popup-sev-pill";
-    const statusTag = isPinOverdue(pin) ? "OVERDUE" : (pin.status || "REPORTED").toUpperCase();
-    pill.textContent = `${(pin.severity || "UNKNOWN").toUpperCase()} · ${statusTag}`;
-    head.appendChild(pill);
-
-    top.appendChild(head);
-    card.appendChild(top);
-
-    const bullets = document.createElement("div");
-    bullets.className = "ka-popup-bullets";
-
-    if (pin.locationNote) {
-        const locLine = document.createElement("div");
-        locLine.className = "ka-popup-bullet-row";
-        locLine.innerHTML = '<span class="ka-popup-bdot"></span>';
-        const locTxt = document.createElement("span");
-        locTxt.textContent = pin.locationNote;
-        locLine.appendChild(locTxt);
-        bullets.appendChild(locLine);
-    }
-
-    const stLine = document.createElement("div");
-    stLine.className = "ka-popup-bullet-row";
-    stLine.innerHTML = '<span class="ka-popup-bdot"></span>';
-    const stTxt = document.createElement("span");
-    stTxt.textContent = getStatusLine(pin);
-    stLine.appendChild(stTxt);
-    bullets.appendChild(stLine);
-
-    card.appendChild(bullets);
+    desc.textContent = descText.length > 78 ? `${descText.slice(0, 78)}…` : descText;
+    body.appendChild(desc);
 
     const footer = document.createElement("div");
     footer.className = "ka-popup-footer";
-
-    const actions = document.createElement("div");
-    actions.className = "ka-popup-actions";
 
     if (pin.id != null) {
         if (isAuthenticated) {
             const confirmLink = document.createElement("a");
             confirmLink.href = `/Hazards/Details/${encodeURIComponent(pin.id)}`;
-            confirmLink.className = "ka-popup-text-link";
+            confirmLink.className = "ka-btn-red flex-grow-1";
+            confirmLink.style.height = "32px";
+            confirmLink.style.fontSize = "12px";
             confirmLink.textContent = "Confirm";
-            actions.appendChild(confirmLink);
+            footer.appendChild(confirmLink);
         }
 
         const detailsLink = document.createElement("a");
         detailsLink.href = `/Hazards/Details/${encodeURIComponent(pin.id)}`;
-        detailsLink.className = "ka-popup-text-link";
+        detailsLink.className = "ka-btn-quiet flex-grow-1";
+        detailsLink.style.height = "32px";
+        detailsLink.style.padding = "0 12px";
+        detailsLink.style.fontSize = "12px";
         detailsLink.textContent = "View Details";
-        actions.appendChild(detailsLink);
+        footer.appendChild(detailsLink);
     }
 
-    footer.appendChild(actions);
-
-    const badge = document.createElement("span");
-    badge.className = "ka-popup-count-badge";
-    const confirms = Number.isFinite(Number(pin.confirmationCount)) ? Number(pin.confirmationCount) : 0;
-    badge.textContent = `${confirms}/3`;
-    footer.appendChild(badge);
-
-    card.appendChild(footer);
+    body.appendChild(footer);
+    card.appendChild(body);
     return card;
 }
 
 const markersLayer = L.layerGroup().addTo(map);
-const toggleVerified = document.getElementById("toggleVerifiedPins");
-const toggleUnverified = document.getElementById("toggleUnverifiedPins");
+const mapChips = document.querySelectorAll(".ka-map-chip");
+const mapSearchForm = document.getElementById("mapSearchForm");
+const mapSearchInput = document.getElementById("mapSearchInput");
 
-async function loadPins() {
-    const showVerified = toggleVerified ? toggleVerified.checked : true;
-    const showUnverified = toggleUnverified ? toggleUnverified.checked : false;
+const activeFilters = {
+    severity: null,
+    status: null,
+    verification: null,
+    search: ""
+};
 
-    if (!showVerified && !showUnverified) {
-        markersLayer.clearLayers();
-        return;
-    }
+function matchesMapSearch(pin, query) {
+    if (!query) return true;
+    const q = query.toLowerCase();
+    const haystack = [
+        pin.locationNote || "",
+        pin.description || "",
+        pin.hazardType || "",
+        formatEnumLabel(pin.hazardType),
+        pin.severity || "",
+        pin.status || ""
+    ].join(" ").toLowerCase();
+    return haystack.includes(q);
+}
+
+async function loadPins(shouldFitMatches = false) {
+    const wantRepaired = activeFilters.status === "Repaired";
+    const wantUnverifiedOnly = activeFilters.verification === "Unverified";
+    const wantVerifiedOnly = activeFilters.verification === "Verified";
+    const showUnverified = wantUnverifiedOnly;
 
     try {
-        const url = `/Home/MapPins?showUnverified=${encodeURIComponent(Boolean(showUnverified))}`;
+        const url = `/Home/MapPins?showUnverified=${encodeURIComponent(showUnverified)}&includeRepaired=${encodeURIComponent(wantRepaired)}`;
         const res = await fetch(url, { headers: { "Accept": "application/json" } });
 
         if (!res.ok) {
@@ -197,10 +202,28 @@ async function loadPins() {
             return;
         }
 
+        const matchedCoords = [];
+
         pins.forEach(pin => {
             const isUnverified = pin.status === "Reported";
-            if (isUnverified && !showUnverified) return;
-            if (!isUnverified && !showVerified) return;
+
+            if (wantRepaired) {
+                if (pin.status !== "Repaired") return;
+                if (wantUnverifiedOnly) return;
+            } else {
+                if (wantUnverifiedOnly && !isUnverified) return;
+                if (wantVerifiedOnly && isUnverified) return;
+                if (!wantUnverifiedOnly && isUnverified) return;
+                if (activeFilters.status === "Overdue" && !isPinOverdue(pin)) return;
+            }
+
+            if (activeFilters.severity && pin.severity !== activeFilters.severity) {
+                return;
+            }
+
+            if (!matchesMapSearch(pin, activeFilters.search)) {
+                return;
+            }
 
             const lat = Number(pin.latitude);
             const lng = Number(pin.longitude);
@@ -218,16 +241,51 @@ async function loadPins() {
             })
                 .bindPopup(buildPopup(pin), { className: "ka-leaflet-popup", maxWidth: 330 })
                 .addTo(markersLayer);
+
+            matchedCoords.push([lat, lng]);
         });
+
+        if (shouldFitMatches && activeFilters.search && matchedCoords.length > 0) {
+            if (matchedCoords.length === 1) {
+                map.flyTo(matchedCoords[0], 17, { duration: 0.6 });
+            } else {
+                map.fitBounds(matchedCoords, { padding: [70, 70], maxZoom: 17 });
+            }
+        }
     } catch (err) {
         console.error(err);
     }
 }
 
-loadPins();
-if (toggleVerified) {
-    toggleVerified.addEventListener("change", loadPins);
+mapChips.forEach(chip => {
+    chip.addEventListener("click", () => {
+        const category = chip.dataset.category;
+        const value = chip.dataset.value;
+        if (!category || !value) return;
+
+        activeFilters[category] = activeFilters[category] === value ? null : value;
+
+        mapChips.forEach(btn => {
+            const isSelected = activeFilters[btn.dataset.category] === btn.dataset.value;
+            btn.classList.toggle("active", isSelected);
+            btn.setAttribute("aria-pressed", isSelected ? "true" : "false");
+        });
+
+        loadPins(false);
+    });
+});
+
+if (mapSearchForm && mapSearchInput) {
+    mapSearchForm.addEventListener("submit", e => {
+        e.preventDefault();
+        activeFilters.search = mapSearchInput.value.trim();
+        loadPins(true);
+    });
+
+    mapSearchInput.addEventListener("input", () => {
+        activeFilters.search = mapSearchInput.value.trim();
+        loadPins(false);
+    });
 }
-if (toggleUnverified) {
-    toggleUnverified.addEventListener("change", loadPins);
-}
+
+loadPins(false);

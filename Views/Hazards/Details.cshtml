@@ -204,7 +204,7 @@
         (function () {
             const backBtn = document.getElementById('kaDetailsBackBtn');
             const saved = sessionStorage.getItem('kaBackUrl');
-            if (backBtn && saved && saved.startsWith('/')) {
+            if (backBtn && saved && saved.startsWith('/') && !saved.toLowerCase().startsWith('/identity/account/')) {
                 backBtn.setAttribute('href', saved);
             }
         })();

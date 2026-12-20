@@ -40,26 +40,22 @@ else
                             <div class="hazard-card-placeholder d-flex align-items-center justify-content-center small">Hazard Photo</div>
                         }
                         <span class="badge ka-sev-overlay @HazardDisplayHelper.SeverityBadgeClass(item.Severity)">@item.Severity</span>
-                        @if (item.Status == HazardStatus.Repaired)
-                        {
-                            <span class="ka-status-overlay">Repaired</span>
-                        }
                     </div>
 
                     <div class="ka-card-body">
-                        <div class="ka-card-title-row">
-                            <div class="d-inline-flex align-items-center gap-2 flex-wrap">
-                                <h2 class="ka-card-title">@HazardDisplayHelper.FormatHazardType(item.HazardType)</h2>
-                                @if (item.IsOverdue)
-                                {
-                                    <span class="d-inline-flex align-items-center gap-1 fw-bold" style="color:#E61E3C;font-size:11.5px;">
-                                        <span style="width:5px;height:5px;border-radius:50%;background:#E61E3C;display:inline-block;"></span>Overdue
-                                    </span>
-                                }
-                            </div>
-                            @if (!item.IsOverdue && item.Status != HazardStatus.Repaired)
+                        <div class="ka-card-title-row justify-content-start" style="gap:7px;">
+                            <h2 class="ka-card-title">@HazardDisplayHelper.FormatHazardType(item.HazardType)</h2>
+                            @if (item.IsOverdue)
                             {
-                                <span class="ka-pill-status">@item.Status</span>
+                                <span class="ka-card-inline-status overdue">
+                                    <span class="ka-card-status-dot"></span>Overdue
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="ka-card-inline-status">
+                                    <span class="ka-card-status-dot"></span>@item.Status
+                                </span>
                             }
                         </div>
 

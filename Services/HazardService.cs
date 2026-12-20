@@ -263,15 +263,22 @@ namespace KalsadaAlert.Services
             return closestHazard is null ? null : (closestHazard, closestDistance);
         }
 
-        public async Task<List<HazardMapPinDto>>GetMapPinsAsync(bool showUnverified = false)
+        public async Task<List<HazardMapPinDto>> GetMapPinsAsync(bool showUnverified = false, bool includeRepaired = false)
         {
             IQueryable<Hazard> query = context.Hazards.AsNoTracking();
 
-            if (showUnverified)
+            if (includeRepaired)
+            {
+                query = query.Where(h => h.Status == HazardStatus.Repaired);
+            }
+            else if (showUnverified)
+            {
                 query = query.Where(h => h.Status == HazardStatus.Verified || h.Status == HazardStatus.Forwarded || h.Status == HazardStatus.Reported);
-
+            }
             else
+            {
                 query = query.Where(h => h.Status == HazardStatus.Verified || h.Status == HazardStatus.Forwarded);
+            }
 
             var hazard = await query.Select(h => new HazardMapPinDto
             {

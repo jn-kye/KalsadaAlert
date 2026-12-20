@@ -6,10 +6,42 @@
     bool isAuthenticated = User.Identity?.IsAuthenticated ?? false;
 }
 
-<div class="ka-stage-header">
+<div class="ka-stage-header ka-list-header">
     <div>
         <h1 class="ka-stage-title">Browse Hazards</h1>
     </div>
+
+    <form method="get" asp-controller="Home" asp-action="List" class="ka-search-pill ka-stage-search">
+        @if (Model.SelectedType.HasValue)
+        {
+            <input type="hidden" name="type" value="@Model.SelectedType" />
+        }
+        @if (Model.SelectedSeverity.HasValue)
+        {
+            <input type="hidden" name="severity" value="@Model.SelectedSeverity" />
+        }
+        @if (Model.OnlyOverdue)
+        {
+            <input type="hidden" name="status" value="Overdue" />
+        }
+        else if (Model.SelectedStatus.HasValue)
+        {
+            <input type="hidden" name="status" value="@Model.SelectedStatus" />
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.SortBy))
+        {
+            <input type="hidden" name="sortBy" value="@Model.SortBy" />
+        }
+        @if (Model.ShowUnverified)
+        {
+            <input type="hidden" name="showUnverified" value="true" />
+        }
+        <input type="text" name="search" value="@Model.SearchQuery" placeholder="Search landmark..." aria-label="Search landmark" />
+        <button type="submit" aria-label="Search">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+        </button>
+    </form>
+
     <span class="ka-stage-sub">Showing @Model.Items.Count of @Model.TotalCount hazards</span>
 </div>
 
@@ -42,13 +74,14 @@
         <div class="d-flex align-items-center gap-2">
             <label for="status" class="small fw-semibold mb-0" style="color:#000;font-size:12.5px;">Status</label>
             <select id="status" name="status" class="ka-select" style="width:128px;" aria-label="Filter by status">
-                <option value="">Active</option>
+                <option value="">All</option>
                 @if (isAuthenticated)
                 {
-                    <option value="@HazardStatus.Reported" selected="@(Model.SelectedStatus == HazardStatus.Reported)">Reported</option>
+                    <option value="@HazardStatus.Reported" selected="@(Model.SelectedStatus == HazardStatus.Reported)">Unverified</option>
                 }
                 <option value="@HazardStatus.Verified" selected="@(Model.SelectedStatus == HazardStatus.Verified)">Verified</option>
                 <option value="@HazardStatus.Forwarded" selected="@(Model.SelectedStatus == HazardStatus.Forwarded)">Forwarded</option>
+                <option value="Overdue" selected="@Model.OnlyOverdue">Overdue</option>
                 <option value="@HazardStatus.Repaired" selected="@(Model.SelectedStatus == HazardStatus.Repaired)">Repaired</option>
             </select>
         </div>
@@ -62,21 +95,9 @@
         </div>
 
         <div class="ms-auto d-flex flex-wrap align-items-center gap-2">
-            @if (isAuthenticated)
-            {
-                <label class="d-inline-flex align-items-center gap-2 px-2 py-1 border rounded-3 small mb-0" style="cursor:pointer;">
-                    <input id="showUnverified" class="form-check-input mt-0" type="checkbox"
-                           name="showUnverified" value="true" checked="@Model.ShowUnverified" />
-                    <span>Unverified</span>
-                </label>
-            }
             @if (!string.IsNullOrWhiteSpace(Model.SearchQuery))
             {
                 <input type="hidden" name="search" value="@Model.SearchQuery" />
-            }
-            @if (Model.OnlyOverdue)
-            {
-                <input type="hidden" name="onlyOverdue" value="true" />
             }
             <a class="ka-btn-quiet py-1 px-3" asp-controller="Home" asp-action="List">Reset</a>
             <button type="submit" class="ka-btn-red py-1 px-3">Apply</button>
@@ -119,12 +140,18 @@ else
                     </div>
 
                     <div class="ka-card-body">
-                        <div class="ka-card-title-row justify-content-start">
+                        <div class="ka-card-title-row justify-content-start" style="gap:7px;">
                             <h2 class="ka-card-title">@HazardDisplayHelper.FormatHazardType(item.HazardType)</h2>
                             @if (item.IsOverdue)
                             {
-                                <span class="d-inline-flex align-items-center gap-1 fw-bold" style="color:#E61E3C;font-size:11.5px;">
-                                    <span style="width:5px;height:5px;border-radius:50%;background:#E61E3C;display:inline-block;"></span>Overdue
+                                <span class="ka-card-inline-status overdue">
+                                    <span class="ka-card-status-dot"></span>Overdue
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="ka-card-inline-status">
+                                    <span class="ka-card-status-dot"></span>@item.Status
                                 </span>
                             }
                         </div>

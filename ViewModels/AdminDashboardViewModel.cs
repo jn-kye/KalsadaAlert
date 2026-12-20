@@ -12,6 +12,7 @@ namespace KalsadaAlert.ViewModels
         public HazardStatus? SelectedStatus { get; set; }
         public HazardSeverity? SelectedSeverity { get; set; }
         public bool OnlyOverdue { get; set; }
+        public string? SearchQuery { get; set; }
         public List<AdminHazardItemViewModel> Hazards { get; set; } = [];
     }
 
